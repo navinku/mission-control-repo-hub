@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mission Control · Settings</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<style>
+  :root { color-scheme: light dark; --bd:#8884; --mut:#888; --ok:#1a7f37; --warn:#b26a00; --bad:#cf222e; --acc:#0969da; }
+  body { font: 14px/1.45 -apple-system, system-ui, sans-serif; margin: 0; padding: 16px 24px; max-width: 860px; }
+  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 0 0 6px; }
+  section { border: 1px solid var(--bd); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+  .mut { color: var(--mut); font-size: 12px; } .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  input[type=text], input[type=password] { padding: 6px 10px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; min-width: 320px; font: inherit; }
+  button { padding: 5px 10px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+  button:hover:not(:disabled) { border-color: var(--acc); } button:disabled { opacity: .5; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  ul { list-style: none; padding: 0; margin: 6px 0; } li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--bd); }
+  li span.grow { flex: 1; word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; }
+  a { color: var(--acc); text-decoration: none; }
+  #toast { position: fixed; right: 20px; bottom: 20px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--bd); background: Canvas; display: none; }
+</style>
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+<div class="fx-sweep" aria-hidden="true"></div>
+<div class="page-title"><h1>Mission Control · Settings</h1></div>
+<aside class="brand brand-side" aria-label="Organisation"><img src="/assets/brand.gif" alt="Organisation logo" onerror="this.closest('.brand').remove()">
+  <div class="cap"><span>Org uplink</span><b>● Established</b></div>
+  <div class="opcard" id="opcard"><div class="op"><img src="/assets/operator.png" alt="Operator" onerror="document.getElementById('opcard').remove()"></div>
+    <div><div class="who" id="opName">Operator</div><div class="role">Mission Control operator</div><div class="clr">● Clearance: root · session secured (mTLS)</div></div></div></aside>
+<div class="mut"><a href="/">&larr; Back to repos</a> · local only (127.0.0.1)</div>
+
+<div id="dockerNote" class="mut warn" style="display:none;margin-top:10px">Running in Docker: run-docker.sh copies the token from your Mac Keychain into container memory at start. You can also paste one here; it is kept in RAM only and is gone when the container stops. Folder paths below are paths inside the container, under <code>/repos</code>.</div>
+<section>
+  <h2>Gitea access token</h2>
+  <div class="mut">Used read-only to list open PRs. Stored in the macOS login Keychain (encrypted, this Mac only). It is never written to a file, never shown again, never logged, and is only sent over HTTPS to the Gitea host below. A token is verified before it is saved.</div>
+  <div class="row"><b>Status:</b> <span id="tokStatus">...</span></div>
+  <div class="row">
+    <input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="Paste Gitea token (needs read access to repositories)">
+    <button id="saveTok">Verify and save</button>
+    <button id="clearTok">Remove stored token</button>
+  </div>
+  <div class="row"><label>Gitea host&nbsp;<input id="host" type="text" style="min-width:220px"></label>
+    <button id="saveHost">Save host</button></div>
+  <div class="mut">Create the token in Gitea under Settings → Applications. Read-only scope is enough (repository: read).</div>
+</section>
+
+<section>
+  <h2>Jira</h2>
+  <div class="mut">Shows your open tickets and links them to repos. The token is entered here only: stored in the macOS Keychain (native) or in container memory (Docker). It is verified before saving, never shown again, never logged, and only sent over HTTPS to the Jira site. Create one at id.atlassian.com → Security → API tokens.</div>
+  <div class="row"><b>Status:</b> <span id="jiraStatus">...</span></div>
+  <div class="row"><label>Site&nbsp;<input id="jSite" type="text" style="min-width:240px" placeholder="yourcompany.atlassian.net"></label>
+    <label>Email&nbsp;<input id="jEmail" type="text" style="min-width:220px" placeholder="you@company.com (blank for Jira DC token)"></label></div>
+  <div class="row"><input id="jTok" type="password" autocomplete="off" spellcheck="false" placeholder="Paste Jira API token (leave blank to keep the stored one)">
+    <button id="saveJira">Verify and save</button><button id="clearJira">Remove token</button></div>
+</section>
+
+<section>
+  <h2>Microsoft Teams group</h2>
+  <div class="mut">When you reassign a Jira ticket on the dashboard, a friendly message that tags the new owner can be posted to one Teams chat or channel. It uses a Teams webhook URL, so no app registration or Microsoft sign-in is needed.
+    Create it once in Teams: open the group chat or channel, then <b>Workflows</b> &rarr; search <b>webhook</b> &rarr; choose <b>Send webhook alerts to a chat</b> (group chat) or <b>Send webhook alerts to a channel</b>, pick the group, and copy the URL it gives you.
+    Treat the URL like a password, because anyone who has it can post to that group. It is stored in the macOS Keychain (native) or container memory (Docker), never shown again and never logged. To tag people, enter their work email when you reassign.</div>
+  <div class="row"><b>Status:</b> <span id="teamsStatus">...</span></div>
+  <div class="row"><input id="tHook" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the Teams webhook URL (https://...logic.azure.com/... or ...webhook.office.com/...)">
+    <button id="saveTeams">Save</button><button id="testTeams">Send a test message</button><button id="clearTeams">Remove</button></div>
+</section>
+
+<section>
+  <h2>You and your organisation</h2>
+  <div class="mut">Change these when you move to another organisation, or when someone else installs Mission Control.</div>
+  <div class="row"><label>Your name&nbsp;<input id="ownerName" type="text" maxlength="40" placeholder="shown in the title and greeting"></label>
+    <label>Jira project for alert tickets&nbsp;<input id="jProj" type="text" maxlength="20" style="width:90px" placeholder="IN"></label></div>
+  <div class="row"><b>Jira priority per alert severity</b>
+    <label>Critical <input id="pCritical" type="text" style="width:110px"></label>
+    <label>High <input id="pHigh" type="text" style="width:110px"></label>
+    <label>Warning <input id="pWarning" type="text" style="width:110px"></label>
+    <label>Info <input id="pInfo" type="text" style="width:110px"></label></div>
+  <div class="row"><button id="saveOrg">Save</button> <span class="mut">Priority names must match the Jira project's priority scheme (for example Highest, High, Medium, Low).</span></div>
+</section>
+
+<section>
+  <h2>Certificate expiry hosts</h2>
+  <div class="mut">Hosts checked on the dashboard by a read-only TLS handshake from the container. One per line, optional <code>:port</code>. Expired, 7 days or less is Critical, 30 days or less is Warning.</div>
+  <textarea id="certhosts" rows="5" style="width:100%;font:12px ui-monospace,monospace;background:transparent;color:inherit;border:1px solid var(--bd);border-radius:6px;padding:6px"></textarea>
+  <div class="row"><button id="saveCerts">Save certificate hosts</button></div>
+</section>
+
+<section>
+  <h2>Cost report email</h2>
+  <div class="mut">The Costs page and the cost tile read the newest matching email from Outlook (read-only, through the helper). The email is found by its subject. A sender is optional: when given, the newest matching email from that sender is used, otherwise the newest one with that subject. The helper only hands out emails whose subject starts with a line of <code>~/.config/repo-hub/body-allow.txt</code> on this Mac (default: <code>AWS Cost Report</code>), so changing the subject here also needs that line.</div>
+  <div class="row"><label>Subject starts with&nbsp;<input id="costSubj" type="text" style="min-width:220px"></label>
+    <label>Sender contains&nbsp;<input id="costSend" type="text" placeholder="optional" style="min-width:220px"></label>
+    <button id="saveCost">Save</button></div>
+</section>
+
+<section>
+  <h2>Alert account names</h2>
+  <div class="mut">Gives each account a readable name on alerts and pop-ups. One per line, by AWS account ID, by the address the alert email comes from, or by the sender's display name: <code>123456789012 =&gt; prod-main</code> or <code>prod-usea1-devops@example.com =&gt; prod-usea1</code> or <code>Example Cloud Alerts-US DC =&gt; ops-production-us</code>. A <code>*</code> stands for one word and is repeated in the name: <code>Example Cloud Alerts-* DC =&gt; ops-production-*</code> covers every data centre. Exact lines win over lines with <code>*</code>. A sender wins over an account ID. A name containing prod, production, qa, dev, stg, uat, cicd or infra also sets the environment when no rule of yours does.</div>
+  <textarea id="acctnames" rows="6" style="width:100%;font:12px ui-monospace,monospace;background:transparent;color:inherit;border:1px solid var(--bd);border-radius:6px;padding:6px"></textarea>
+  <div class="row"><button id="saveAcct">Save account names</button></div>
+</section>
+
+<section>
+  <h2>Alert environments</h2>
+  <div class="mut">Checked before the built-in detection (prd/prod, stg, uat, qa, dev in host names and text). One rule per line: <code>pattern =&gt; Environment</code>. Pattern is a case-insensitive regex, e.g. an AWS account ID, a host prefix like <code>^PRD-SG-</code> or a sender address.</div>
+  <textarea id="envmap" rows="5" style="width:100%;font:12px ui-monospace,monospace;background:transparent;color:inherit;border:1px solid var(--bd);border-radius:6px;padding:6px"></textarea>
+  <div class="row"><button id="saveEnv">Save environment rules</button> <span class="mut" id="envNames"></span></div>
+</section>
+
+<section>
+  <h2>Folders to scan</h2>
+  <div class="mut">Repos are found up to 4 levels deep. Each top-level folder inside is shown as a category on the main page. Folders must be inside your home directory.</div>
+  <ul id="roots"></ul>
+  <div class="row"><input id="newRoot" type="text" placeholder="/Users/you/workrepos or ~/code"><button id="addRoot">Add folder</button></div>
+</section>
+
+<section>
+  <h2>Categories</h2>
+  <div class="mut">Top-level folders found in your scan folders. Untick to exclude a whole category.</div>
+  <ul id="cats"></ul>
+</section>
+
+<section>
+  <h2>Excluded folders</h2>
+  <div class="mut">Enter a folder name (excluded wherever it appears, e.g. <code>archive</code>) or a full path.</div>
+  <ul id="excl"></ul>
+  <div class="row"><input id="newEx" type="text" placeholder="folder name or /full/path"><button id="addEx">Exclude</button></div>
+</section>
+<div id="toast"></div>
+<script>
+const TOKEN = "__TOKEN__";
+const H = { "X-Token": TOKEN, "Content-Type": "application/json" };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let S = null;
+function toast(t, bad) { const e = $("#toast"); e.textContent = t; e.style.color = bad ? "var(--bad)" : "var(--ok)"; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = "none", 5000); }
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: H, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 403) throw new Error("This page is out of date because Mission Control restarted. Reload the page (Cmd+Shift+R) and try again.");
+  if (!r.ok) throw new Error(d.error || r.status); return d;
+}
+function draw() {
+  const t = S.token;
+  $("#dockerNote").style.display = S.docker ? "block" : "none";
+  $("#tokStatus").innerHTML = S.docker ? (t.stored ? `<span class="ok">Held in container memory (tmpfs)</span>` : t.env ? `<span class="warn">From GITEA_TOKEN env</span>` : `<span class="bad">No token in the container. Paste one below, or restart with ./run-docker.sh</span>`)
+    : !t.keychain_ok ? `<span class="bad">Keychain unavailable, token cannot be stored</span>`
+    : t.stored ? `<span class="ok">Stored in Keychain</span>`
+    : t.env ? `<span class="warn">Using GITEA_TOKEN environment variable (not stored)</span>` : `<span class="bad">No token</span>`;
+  $("#clearTok").disabled = !t.stored; 
+  $("#host").value = S.gitea_host;
+  if (document.activeElement !== $("#certhosts")) $("#certhosts").value = (S.cert_hosts || []).join("\n");
+  if (document.activeElement !== $("#costSubj")) $("#costSubj").value = S.cost_subject || "";
+  if (document.activeElement !== $("#costSend")) $("#costSend").value = S.cost_sender || "";
+  if (document.activeElement !== $("#acctnames")) $("#acctnames").value = Object.entries(S.alert_account_names || {}).map(([k, v]) => `${k} => ${v}`).join("\n");
+  if (document.activeElement !== $("#envmap")) $("#envmap").value = (S.alert_env_map || []).map(r => `${r[0]} => ${r[1]}`).join("\n");
+  $("#envNames").textContent = "Environments: " + (S.env_names || []).join(", ");
+  if (document.activeElement !== $("#ownerName")) $("#ownerName").value = S.owner_name || "";
+  if ($("#opName")) $("#opName").textContent = S.owner_name || "Operator";
+  if (document.activeElement !== $("#jProj")) $("#jProj").value = S.jira_project || "";
+  for (const k of ["Critical", "High", "Warning", "Info"]) if (document.activeElement !== $("#p" + k)) $("#p" + k).value = (S.jira_prio_map || {})[k] || "";
+  const j = S.jira;
+  $("#jiraStatus").innerHTML = !j.available ? `<span class="bad">No secure store available</span>`
+    : j.stored ? `<span class="ok">Token stored${S.docker ? " in container memory" : " in Keychain"}</span> <span class="mut">${esc(j.email || "PAT")} @ ${esc(j.site)}</span>`
+    : `<span class="bad">No Jira token</span>`;
+  if (document.activeElement !== $("#jSite")) $("#jSite").value = j.site || "";
+  if (document.activeElement !== $("#jEmail")) $("#jEmail").value = j.email || "";
+  $("#clearJira").disabled = !j.stored;
+  const tm = S.teams || {};
+  $("#teamsStatus").innerHTML = !tm.available ? `<span class="bad">No secure store available</span>`
+    : tm.stored ? `<span class="ok">Webhook stored${S.docker ? " in container memory" : " in Keychain"}</span> <span class="mut">${esc(tm.host)}</span>`
+    : `<span class="bad">Not set up. Reassigning still works, without the Teams message.</span>`;
+  $("#clearTeams").disabled = !tm.stored; $("#testTeams").disabled = !tm.stored;
+  $("#roots").innerHTML = S.roots.map((r, i) => `<li><span class="grow">${esc(r)}</span><button data-rm-root="${i}" ${S.roots.length < 2 ? "disabled" : ""}>Remove</button></li>`).join("");
+  $("#cats").innerHTML = S.categories.map(c => `<li><label><input type="checkbox" data-cat="${esc(c.name)}" ${c.excluded ? "" : "checked"}> <b>${esc(c.name)}</b></label>
+    <span class="mut">${c.excluded ? "excluded" : c.repos + " repos"}</span></li>`).join("") || `<li class="mut">None found</li>`;
+  const named = S.excludes;
+  $("#excl").innerHTML = named.map((x, i) => `<li><span class="grow">${esc(x)}</span><button data-rm-ex="${i}">Remove</button></li>`).join("") || `<li class="mut">Nothing excluded</li>`;
+}
+async function saveCfg(patch) {
+  try { S = await post("/api/settings", { roots: S.roots, excludes: S.excludes, gitea_host: S.gitea_host, ...patch }); draw(); toast(`Saved. ${S.repo_count} repos found.`); }
+  catch (e) { toast(e.message, true); }
+}
+$("#saveTok").onclick = async () => {
+  const v = $("#tok").value; if (!v) return;
+  try { const d = await post("/api/token", { token: v }); $("#tok").value = ""; toast(d.message); S = await (await fetch("/api/settings", { headers: H })).json(); draw(); }
+  catch (e) { toast(e.message, true); }
+};
+$("#clearTok").onclick = async () => {
+  if (!confirm("Remove the stored Gitea token from the Keychain?")) return;
+  await post("/api/token/clear", {}); S = await (await fetch("/api/settings", { headers: H })).json(); draw(); toast("Token removed");
+};
+$("#saveJira").onclick = async () => {
+  try {
+    const d = await post("/api/jira/creds", { site: $("#jSite").value, email: $("#jEmail").value, token: $("#jTok").value });
+    $("#jTok").value = ""; toast(d.message); S = await (await fetch("/api/settings", { headers: H })).json(); draw();
+  } catch (e) { $("#jTok").value = ""; toast(e.message, true); }
+};
+$("#clearJira").onclick = async () => {
+  if (!confirm("Remove the stored Jira token?")) return;
+  await post("/api/jira/creds/clear", {}); S = await (await fetch("/api/settings", { headers: H })).json(); draw(); toast("Jira token removed");
+};
+$("#saveTeams").onclick = async () => {
+  try { const d = await post("/api/teams/creds", { url: $("#tHook").value }); $("#tHook").value = ""; toast(d.message); S = await (await fetch("/api/settings", { headers: H })).json(); draw(); }
+  catch (e) { $("#tHook").value = ""; toast(e.message, true); }
+};
+$("#testTeams").onclick = async () => {
+  try { const d = await post("/api/teams/test", {}); toast(d.message + ". Check the group."); } catch (e) { toast(e.message, true); }
+};
+$("#clearTeams").onclick = async () => {
+  if (!confirm("Remove the stored Teams webhook?")) return;
+  await post("/api/teams/creds/clear", {}); S = await (await fetch("/api/settings", { headers: H })).json(); draw(); toast("Teams webhook removed");
+};
+$("#saveCerts").onclick = async () => {
+  try { S = await post("/api/outlook/settings", { cert_hosts: $("#certhosts").value.split("\n").map(l => l.trim()).filter(Boolean) }); draw(); toast("Certificate hosts saved"); }
+  catch (e) { toast(e.message, true); }
+};
+$("#saveCost").onclick = async () => {
+  try { S = await post("/api/outlook/settings", { cost_subject: $("#costSubj").value, cost_sender: $("#costSend").value }); draw(); toast("Cost report email saved"); }
+  catch (e) { toast(e.message, true); }
+};
+$("#saveAcct").onclick = async () => {
+  const rows = $("#acctnames").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^(.*?)\s*=>?\s*([^=>]+)$/); return m ? [m[1].trim(), m[2].trim()] : [l, ""];   // accepts "=>" or "="
+  });
+  try { S = await post("/api/outlook/settings", { account_names: rows }); draw(); toast("Account names saved"); }
+  catch (e) { toast(e.message, true); }
+};
+$("#saveEnv").onclick = async () => {
+  const rules = $("#envmap").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const i = l.lastIndexOf("=>"); return i < 0 ? [l, ""] : [l.slice(0, i).trim(), l.slice(i + 2).trim()];
+  });
+  try { S = await post("/api/outlook/settings", { env_map: rules }); draw(); toast("Environment rules saved"); }
+  catch (e) { toast(e.message, true); }
+};
+$("#saveOrg").onclick = async () => {
+  const pm = {}; for (const k of ["Critical", "High", "Warning", "Info"]) pm[k] = $("#p" + k).value;
+  try { S = await post("/api/outlook/settings", { owner_name: $("#ownerName").value, jira_project: $("#jProj").value, jira_prio_map: pm }); draw(); toast("Saved"); }
+  catch (e) { toast(e.message, true); }
+};
+$("#saveHost").onclick = () => saveCfg({ gitea_host: $("#host").value });
+$("#addRoot").onclick = () => { const v = $("#newRoot").value.trim(); if (v) { $("#newRoot").value = ""; saveCfg({ roots: [...S.roots, v] }); } };
+$("#addEx").onclick = () => { const v = $("#newEx").value.trim(); if (v) { $("#newEx").value = ""; saveCfg({ excludes: [...S.excludes, v] }); } };
+document.addEventListener("click", e => {
+  const a = e.target.dataset;
+  if (a.rmRoot !== undefined) saveCfg({ roots: S.roots.filter((_, i) => i != a.rmRoot) });
+  if (a.rmEx !== undefined) saveCfg({ excludes: S.excludes.filter((_, i) => i != a.rmEx) });
+});
+document.addEventListener("change", e => {
+  const n = e.target.dataset.cat; if (n === undefined) return;
+  saveCfg({ excludes: e.target.checked ? S.excludes.filter(x => x !== n) : [...S.excludes, n] });
+});
+(async () => { S = await (await fetch("/api/settings", { headers: H })).json(); draw(); })();
+</script>
+</body>
+</html>

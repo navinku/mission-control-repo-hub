@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+# probe output and anything that could hold keys or tokens
+outlook-schema.txt
+outlook-locate.txt
+*.p12
+*.pem
+*-key.pem
+.env
+assets/fr/
+# personal photo: kept on this Mac, not committed
+assets/operator.png

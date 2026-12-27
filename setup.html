@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mission Control · Setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; --bd:#8884; --mut:#888; --ok:#1a7f37; --warn:#b26a00; --bad:#cf222e; --acc:#0969da;
+          --c-browser:#2563eb; --c-ctr:#7c3aed; --c-helper:#0d9488; --c-mac:#b45309; --c-net:#be185d; }
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 0 auto; padding: 16px 24px 60px; max-width: 1200px; }
+  a { color: var(--acc); text-decoration: none; } a:hover { text-decoration: underline; }
+  .hero { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 12px; color: #fff;
+          background: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #a855f7); margin-bottom: 18px; }
+  .hero h1 { margin: 0; font-size: 20px; } .hero p { margin: 2px 0 0; color: #fffc; font-size: 12px; }
+  .hero a { margin-left: auto; color: #fff; background: #fff2; padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+  h2 { font-size: 16px; margin: 26px 0 10px; } .mut { color: var(--mut); }
+  .card { border: 1px solid var(--bd); border-radius: 10px; padding: 12px 14px; }
+  code, pre { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  code { background: #8882; padding: 1px 4px; border-radius: 4px; }
+  pre { background: #8881; border: 1px solid var(--bd); border-radius: 8px; padding: 8px 10px; margin: 6px 0 0; overflow-x: auto; white-space: pre-wrap; }
+
+  /* live checklist */
+  .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .chk { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--bd); border-radius: 8px; padding: 8px 10px; }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--mut); }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .chk b { display: block; font-size: 13px; } .chk span { font-size: 12px; color: var(--mut); }
+
+  /* architecture */
+  .arch { display: grid; grid-template-columns: 1fr 70px 1.25fr 70px 1fr; align-items: stretch; gap: 0; }
+  .zone { border: 2px solid var(--zc); border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--zc) 7%, transparent); }
+  .zone h3 { margin: 0 0 6px; font-size: 13px; color: var(--zc); } .zone ul { margin: 0; padding-left: 16px; font-size: 12px; }
+  .wire { display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 10.5px; text-align: center; color: var(--mut); }
+  .wire i { display: block; width: 100%; height: 2px; background: repeating-linear-gradient(90deg, var(--mut) 0 6px, transparent 6px 10px); margin: 4px 0;
+            background-size: 20px 2px; animation: flow 1.2s linear infinite; }
+  @keyframes flow { to { background-position: 20px 0; } }
+  @media (prefers-reduced-motion: reduce) { .wire i { animation: none; } }
+  .below { display: grid; grid-template-columns: 1fr 70px 1.25fr 70px 1fr; margin-top: 0; }
+  .vwire { grid-column: 3; display: flex; justify-content: space-around; font-size: 10.5px; color: var(--mut); padding: 4px 0; }
+  .vwire div { text-align: center; } .vwire div::before { content: "↓↑"; display: block; font-size: 14px; }
+  .outside { grid-column: 2 / 5; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* steps */
+  .steps { counter-reset: s; display: grid; gap: 10px; }
+  .step { counter-increment: s; display: grid; grid-template-columns: 36px 1fr; gap: 10px; border: 1px solid var(--bd); border-radius: 10px; padding: 10px 12px; }
+  .step::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+                  color: #fff; background: var(--sc, var(--acc)); }
+  .step h4 { margin: 0; font-size: 14px; } .step .who { font-size: 11px; color: var(--mut); margin-left: 6px; }
+  .step p { margin: 4px 0 0; font-size: 12.5px; }
+  .step .st { float: right; font-size: 11px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; } th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--bd); vertical-align: top; }
+  th { color: var(--mut); font-weight: 600; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .never li::marker { content: "✕  "; color: var(--bad); }
+  @media (max-width: 900px) { .arch, .below { grid-template-columns: 1fr; } .wire { flex-direction: row; gap: 6px; padding: 6px 0; } .wire i { width: 40px; }
+    .vwire, .outside { grid-column: 1; } .two { grid-template-columns: 1fr; } }
+
+  /* journey + flows */
+  .journey { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; gap: 0; align-items: stretch; }
+  .phase { border: 2px solid var(--zc); border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--zc) 6%, transparent); }
+  .phase h3 { margin: 0; font-size: 13.5px; color: var(--zc); } .phase .when { font-size: 11px; color: var(--mut); margin-bottom: 8px; }
+  .node { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--bd); background: Canvas; margin-top: 6px; font-size: 12px; }
+  .node .n { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--zc); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .node .s { float: right; font-size: 10.5px; }
+  .node + .node { position: relative; } .node + .node::before { content: "↓"; position: absolute; top: -13px; left: 14px; font-size: 11px; color: var(--mut); }
+  .arrow { display: grid; place-items: center; font-size: 20px; color: var(--mut); }
+  .switch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .switch .phase ul { margin: 4px 0 0; padding-left: 16px; font-size: 12px; }
+  .flow { display: flex; align-items: center; flex-wrap: wrap; gap: 0; margin: 6px 0 12px; }
+  .flow .b { border: 1.5px solid var(--zc); border-radius: 8px; padding: 6px 9px; font-size: 12px; background: color-mix(in srgb, var(--zc) 8%, transparent); max-width: 190px; }
+  .flow .b small { display: block; color: var(--mut); font-size: 10.5px; }
+  .flow .a { padding: 0 6px; color: var(--mut); font-size: 16px; }
+  .flow .lbl { width: 130px; font-weight: 600; font-size: 12.5px; }
+  @media (max-width: 900px) { .journey, .switch { grid-template-columns: 1fr; } .arrow { transform: rotate(90deg); } }
+</style>
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+<div class="fx-sweep" aria-hidden="true"></div>
+<header class="hero">
+  <div style="font-size:26px">🧭</div>
+  <div><h1>Setup and how it works</h1><p>First-time setup on a Mac, what each part does, and what never leaves this laptop.</p></div>
+  <div class="brand brand-hero"><img src="/assets/brand.gif" alt="Organisation logo" onerror="this.closest('.brand').remove()"></div>
+  <a href="/">← Back to dashboard</a>
+</header>
+
+<h2>This install right now</h2>
+<div class="checks" id="checks"><div class="mut">Checking...</div></div>
+
+<h2>How the pieces fit</h2>
+<div class="arch">
+  <div class="zone" style="--zc:var(--c-browser)"><h3>🌐 Your browser</h3><ul>
+    <li>Opens <code id="hn">https://…</code> on 127.0.0.1 only</li>
+    <li>Presents the <b>client certificate</b> from your Keychain (key can't be exported)</li>
+    <li>Without it every page and API call gets 403</li></ul></div>
+  <div class="wire">HTTPS + client cert<i></i>loopback only</div>
+  <div class="zone" style="--zc:var(--c-ctr)"><h3>🐳 Mission Control container</h3><ul>
+    <li>Read-only filesystem, all Linux capabilities dropped, 256 MB limit</li>
+    <li>Mounts your repo folder (for fetch/pull) and public TLS files only</li>
+    <li>Tokens live in a RAM-only folder, gone when it stops</li>
+    <li>Groups alerts, finds Jira keys, counts PRs, renders the page</li>
+    <li><b>Can't</b> read Outlook's files: Docker has no Full Disk Access</li></ul></div>
+  <div class="wire">paired secret<i></i>127.0.0.1:47615</div>
+  <div class="zone" style="--zc:var(--c-helper)"><h3>🔒 Outlook host helper (on the Mac)</h3><ul>
+    <li>The only program with Full Disk Access</li>
+    <li>Reads <code>Outlook.sqlite</code> read-only with fixed queries</li>
+    <li>Reads meeting titles through Outlook's scripting, read-only</li>
+    <li>No network access, stores nothing, keeps tokens in your Keychain</li>
+    <li>Answers only after you click <b>Allow</b> on its pairing dialog</li></ul></div>
+</div>
+<div class="below">
+  <div class="vwire"><div>HTTPS, token from RAM</div><div>HTTPS, token from RAM</div></div>
+</div>
+<div class="below">
+  <div class="outside">
+    <div class="zone" style="--zc:var(--c-net)"><h3>🦊 Git server (Gitea) · <span id="gh"></span></h3><ul>
+      <li>git fetch / pull over HTTPS with the Gitea token</li><li>Open pull request counts per repo</li></ul></div>
+    <div class="zone" style="--zc:var(--c-net)"><h3>🎫 Jira · <span id="js"></span></h3><ul>
+      <li>Your open tickets, linked to repos</li><li>Similar-ticket search and ticket creation from alerts, only when you click</li></ul></div>
+  </div>
+</div>
+<p class="mut" style="font-size:12px">Those two are the only places anything goes over the network. Outlook data goes from the helper to the container to your browser, and nowhere else.</p>
+
+<h2>The whole journey</h2>
+<div class="journey">
+  <div class="phase" style="--zc:var(--c-mac)"><h3>① Install on the Mac</h3><div class="when">Terminal · once per Mac · ~20 minutes</div>
+    <div class="node"><span class="n">1</span><div>Docker Desktop, Xcode tools, mkcert</div></div>
+    <div class="node" data-j="https"><span class="n">2</span><div>Host name in /etc/hosts + HTTPS certificate</div></div>
+    <div class="node" data-j="mtls"><span class="n">3</span><div>Browser client certificate into the Keychain</div></div>
+    <div class="node" data-j="helper"><span class="n">4</span><div>Build the Outlook helper, give it Full Disk Access</div></div>
+    <div class="node" data-j="docker"><span class="n">5</span><div><code>./run-docker.sh rebuild</code></div></div>
+  </div>
+  <div class="arrow">➜</div>
+  <div class="phase" style="--zc:var(--c-net)"><h3>② Connect in Settings</h3><div class="when">Browser · once per organisation · ~5 minutes</div>
+    <div class="node" data-j="owner"><span class="n">6</span><div>Your name, Jira project and priority names</div></div>
+    <div class="node" data-j="gitea"><span class="n">7</span><div>Gitea host + token (verified before saving)</div></div>
+    <div class="node" data-j="jira"><span class="n">8</span><div>Jira site, email + API token (verified)</div></div>
+    <div class="node" data-j="roots"><span class="n">9</span><div>Repo folders and categories</div></div>
+    <div class="node" data-j="env"><span class="n">10</span><div>Alert environments: account IDs, host patterns</div></div>
+  </div>
+  <div class="arrow">➜</div>
+  <div class="phase" style="--zc:var(--c-helper)"><h3>③ Use it every day</h3><div class="when">Dashboard · automatic after this</div>
+    <div class="node" data-j="pair"><span class="n">11</span><div><b>Pair Outlook</b> after each container restart. Tokens come back from the Keychain</div></div>
+    <div class="node"><span class="n">12</span><div>Live refresh every 10 s: new mail and meetings appear by themselves</div></div>
+    <div class="node"><span class="n">13</span><div>Fetch, pull, PR counts, Jira, alerts, + Jira tickets</div></div>
+  </div>
+</div>
+
+<h2>Switching organisation</h2>
+<div class="switch">
+  <div class="phase" style="--zc:var(--ok)"><h3>Stays as it is</h3><ul>
+    <li>Docker, mkcert, certificates, host name</li><li>The Outlook helper and its Full Disk Access</li>
+    <li>Reading Outlook locally: no tenant, admin consent or cloud service involved</li><li>All alert grouping, categories and first steps</li></ul></div>
+  <div class="phase" style="--zc:var(--warn)"><h3>You change</h3><ul>
+    <li>Classic Outlook: add the new account, remove the old one</li>
+    <li>Settings: Gitea host + token, Jira site + email + token</li>
+    <li>Settings: Jira project, priority names, environment rules</li>
+    <li>Repo folder (<code>REPO_ROOT</code>) if it moved</li></ul></div>
+  <div class="phase" style="--zc:var(--c-helper)"><h3>Happens by itself</h3><ul>
+    <li>New tokens are kept in the Keychain through the helper</li><li>Repos are rescanned and PR counts refreshed</li>
+    <li>Inbox and calendar follow whatever account Outlook has</li><li>Old tokens: press <b>Remove</b> in Settings to delete them</li></ul></div>
+</div>
+
+<h2>What happens behind each feature</h2>
+<div class="card">
+  <div class="flow"><span class="lbl">Repos</span>
+    <span class="b" style="--zc:var(--c-mac)">Repo folder<small>mounted read-write</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-ctr)">git status / log<small>in the container</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-net)">Fetch / pull<small>HTTPS + Gitea token</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-net)">Gitea API<small>open PR counts</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-browser)">Repo table<small>behind, dirty, PRs</small></span></div>
+  <div class="flow"><span class="lbl">Inbox radar</span>
+    <span class="b" style="--zc:var(--c-mac)">Outlook.sqlite<small>this Mac's own copy</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-helper)">Helper<small>read-only, fixed query</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-ctr)">Categorise<small>Alert, Jira, Code, Personal…</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-ctr)">Alert intel<small>env, type, resource, severity</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-browser)">Grouped alerts<small>with first steps</small></span></div>
+  <div class="flow"><span class="lbl">Alert → Jira</span>
+    <span class="b" style="--zc:var(--c-browser)">+ Jira click<small>you decide</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-net)">Similar tickets<small>read-only search</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-browser)">Editable preview<small>summary, priority, text</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-net)">Create ticket<small>assigned to you</small></span></div>
+  <div class="flow"><span class="lbl">Calendar</span>
+    <span class="b" style="--zc:var(--c-helper)">Outlook scripting<small>read-only, 7 days</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-helper)">Expand recurring<small>in the helper</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-browser)">Meetings shown<small>straight away</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-helper)">Teams links<small>filled in afterwards</small></span></div>
+  <div class="flow" style="margin-bottom:0"><span class="lbl">Live refresh</span>
+    <span class="b" style="--zc:var(--c-browser)">Every 10 s<small>while the tab is visible</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-helper)">Change check<small>newest IDs only</small></span><span class="a">→</span>
+    <span class="b" style="--zc:var(--c-ctr)">Reload only what changed</span></div>
+</div>
+
+<h2>First-time setup in detail</h2>
+<div class="steps" id="steps">
+  <div class="step" style="--sc:var(--c-mac)"><div><h4>Install the tools <span class="who">you · once</span></h4>
+    <p>Docker Desktop, Xcode command-line tools (to compile the helper) and mkcert (local certificates).</p>
+    <pre>xcode-select --install
+brew install mkcert && mkcert -install</pre>
+    <p class="mut">Don't give Docker Desktop Full Disk Access. That is what keeps every container away from Outlook's files.</p></div></div>
+
+  <div class="step" style="--sc:var(--c-mac)" data-k="host"><div><h4>Pick a local host name <span class="who">you · once</span></h4>
+    <p>Map it to 127.0.0.1 so it never resolves on the internet, then create its HTTPS certificate.</p>
+    <pre>echo '127.0.0.1 my-missioncontrol.com' | sudo tee -a /etc/hosts
+mkdir -p ~/.config/repo-hub/tls && chmod 700 ~/.config/repo-hub/tls
+mkcert -cert-file ~/.config/repo-hub/tls/cert.pem -key-file ~/.config/repo-hub/tls/key.pem my-missioncontrol.com</pre>
+    <p class="mut">Then set <code>HOSTNAMES=my-missioncontrol.com</code> when running <code>run-docker.sh</code>.</p></div></div>
+
+  <div class="step" style="--sc:var(--c-browser)" data-k="mtls"><div><h4>Create the browser client certificate <span class="who">you · once</span></h4>
+    <p>Its private key goes only into your login Keychain, marked non-exportable. Only public files are written to disk.</p>
+    <pre>./make-client-cert.sh</pre></div></div>
+
+  <div class="step" style="--sc:var(--c-ctr)" data-k="docker"><div><h4>Start the container <span class="who">you · after every code change</span></h4>
+    <p>Builds the image, starts it on loopback and pipes the tokens from your Keychain into its RAM.</p>
+    <pre>REPO_ROOT=~/code ./run-docker.sh rebuild</pre>
+    <p class="mut">Open the host name, and pick the client certificate when the browser asks.</p></div></div>
+
+  <div class="step" style="--sc:var(--c-net)" data-k="tokens"><div><h4>Add your git server and Jira <span class="who">Settings page · once</span></h4>
+    <p>Gitea host and token for PR counts and pulls. Jira site, email and API token. Under "You and your organisation": your name, the Jira project for alert tickets and its priority names.
+       Once the helper is paired, tokens are kept in your Keychain and come back after a restart.</p></div></div>
+
+  <div class="step" style="--sc:var(--c-helper)" data-k="helper"><div><h4>Build and start the Outlook helper <span class="who">you · once, plus after helper changes</span></h4>
+    <p>Classic Outlook for Mac must be in use (New Outlook off) and synced, since only classic Outlook keeps a readable local database.</p>
+    <pre>./helper/setup-signing.sh     # local code-signing identity, so permissions survive rebuilds
+./helper/build.sh
+./helper/install-agent.sh     # starts at login via launchd</pre>
+    <p>Then System Settings → Privacy &amp; Security → Full Disk Access → <b>+</b> → <code>~/.config/repo-hub/bin/mission-outlook-helper</code>.
+       Allow it to control Outlook when macOS asks.</p></div></div>
+
+  <div class="step" style="--sc:var(--c-helper)" data-k="pair"><div><h4>Pair Outlook <span class="who">dashboard · after each container restart</span></h4>
+    <p>Click <b>Pair Outlook</b>, check that the code in the macOS dialog matches the page, and click Allow.</p></div></div>
+
+  <div class="step" style="--sc:var(--c-mac)" data-k="env"><div><h4>Tell it your environments <span class="who">Settings · optional</span></h4>
+    <p>Map AWS account IDs or host patterns to Production, Staging, UAT, QA, Dev, CICD, Infra or Resold, so alerts get the right tag.</p></div></div>
+</div>
+
+<h2>What it does</h2>
+<div class="two">
+  <div class="card"><table>
+    <tr><th>Panel</th><th>Source</th><th>What you see</th></tr>
+    <tr><td>Local repositories</td><td>Your repo folder</td><td>Branch, behind/ahead, uncommitted changes, last commit, open PRs, fetch and pull</td></tr>
+    <tr><td>Jira</td><td>Jira API</td><td>Your open tickets, linked to the repos that mention them</td></tr>
+    <tr><td>Inbox radar</td><td>Helper → Outlook.sqlite</td><td>Mail by category, alerts grouped by type, environment and severity, with first steps</td></tr>
+    <tr><td>Alert → Jira</td><td>Jira API</td><td>Similar tickets first, then an editable ticket assigned to you</td></tr>
+    <tr><td>Calendar</td><td>Helper → Outlook scripting</td><td>Next 7 days, recurring meetings expanded, Teams Join links</td></tr>
+  </table></div>
+  <div class="card"><b>What it never does</b><ul class="never">
+    <li>Reply to, send, move or delete mail, or change your calendar</li>
+    <li>Write Outlook data to disk, logs, the image or a volume</li>
+    <li>Store a token in the image, a volume, an env var or a command line</li>
+    <li>Listen on anything except 127.0.0.1</li>
+    <li>Answer a browser without the pinned client certificate</li>
+    <li>Let another container read Outlook's files or use the helper without pairing</li>
+    <li>Send anything anywhere except your Gitea and Jira sites</li>
+  </ul></div>
+</div>
+
+<h2>Using it somewhere else</h2>
+<div class="card">
+  <p style="margin-top:0">Nothing here depends on an organisation's tenant, admin consent or cloud service. Outlook is read from this Mac's own copy, and Gitea and Jira are reached with your own tokens.
+     A few defaults still carry this install's values. Change them when someone else deploys it:</p>
+  <table>
+    <tr><th>Item</th><th>Current value</th><th>Where to change it</th></tr>
+    <tr><td>Git server</td><td id="v-gitea"></td><td>Settings → Gitea host. PR counts only work for Gitea; GitHub and GitLab remotes still fetch and pull.</td></tr>
+    <tr><td>Jira site and alert project</td><td id="v-jira"></td><td>Settings → Jira, and You and your organisation</td></tr>
+    <tr><td>Jira priorities</td><td id="v-prio"></td><td>Settings → You and your organisation</td></tr>
+    <tr><td>Host name</td><td id="v-host"></td><td><code>HOSTNAMES</code> for run-docker.sh, /etc/hosts and the mkcert certificate</td></tr>
+    <tr><td>Repo folder</td><td id="v-roots"></td><td><code>REPO_ROOT</code> for run-docker.sh</td></tr>
+    <tr><td>Environment rules</td><td id="v-env"></td><td>Settings → Alert environments</td></tr>
+    <tr><td>Name in the title and greeting</td><td id="v-owner"></td><td>Settings → You and your organisation</td></tr>
+  </table>
+  <p class="mut" style="margin-bottom:0">Requirements that can't be changed: macOS, Docker Desktop, and classic Outlook for Mac for the mail and calendar panels.</p>
+</div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function load() {
+  let s;
+  try { s = await fetch("/api/setup", { headers: { "X-Token": TOKEN } }).then(r => r.json()); }
+  catch (e) { $("#checks").innerHTML = `<div class="mut">Could not read status: ${esc(e)}</div>`; return; }
+  const host = location.hostname;
+  const items = [
+    ["docker", s.docker, "Running in Docker", s.docker ? "isolated container" : "native mode (python3 app.py)", s.docker ? "ok" : "warn"],
+    ["mtls", s.https && s.mtls, "HTTPS + client certificate", s.mtls ? "only your Keychain certificate gets in" : "client certificate check is off", s.mtls ? "ok" : "bad"],
+    ["repos", s.repos > 0, "Repositories", `${s.repos} found under ${s.roots.join(", ") || "no folder"}`, s.repos ? "ok" : "warn"],
+    ["tokens", s.gitea_token, "Git server", `${s.gitea_host || "not set"} · token ${s.gitea_token ? "in memory" : "missing"}`, s.gitea_token ? "ok" : "warn"],
+    ["tokens", s.jira_token && s.jira_email, "Jira", `${s.jira_site || "not set"} · project ${s.jira_project} · token ${s.jira_token ? "in memory" : "missing"}`, s.jira_token ? "ok" : "warn"],
+    ["helper", s.helper, "Outlook helper", s.helper ? "running on the Mac" : "not reachable: run ./helper/install-agent.sh", s.helper ? "ok" : "bad"],
+    ["pair", s.paired, "Outlook pairing", s.paired ? "paired with this container" : "click Pair Outlook on the dashboard", s.paired ? "ok" : "warn"],
+    ["env", s.env_rules > 0, "Environment rules", `${s.env_rules} rule(s)`, s.env_rules ? "ok" : "warn"],
+  ];
+  $("#checks").innerHTML = items.map(([, , t, d, c]) => `<div class="chk"><i class="dot ${c}"></i><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join("");
+  const done = { mtls: s.mtls, docker: s.docker, tokens: s.gitea_token && s.jira_token, helper: s.helper, pair: s.paired, env: s.env_rules > 0, host: s.https };
+  document.querySelectorAll(".step[data-k]").forEach(el => {
+    const ok = done[el.dataset.k];
+    el.querySelector("h4").insertAdjacentHTML("beforeend", `<span class="st" style="color:var(${ok ? "--ok" : "--warn"})">${ok ? "✓ done here" : "○ to do"}</span>`);
+  });
+  const jd = { https: s.https, mtls: s.mtls, helper: s.helper, docker: s.docker, owner: !!s.owner_name, gitea: s.gitea_token,
+               jira: s.jira_token, roots: s.repos > 0, env: s.env_rules > 0, pair: s.paired };
+  document.querySelectorAll(".node[data-j]").forEach(el => {
+    const ok = jd[el.dataset.j];
+    el.lastElementChild.insertAdjacentHTML("afterbegin", `<span class="s" style="color:var(${ok ? "--ok" : "--warn"})">${ok ? "✓" : "○"}</span>`);
+  });
+  $("#v-owner").textContent = s.owner_name || "not set";
+  $("#v-prio").textContent = Object.entries(s.jira_prio_map || {}).map(([k, v]) => `${k} → ${v}`).join(", ");
+  $("#hn").textContent = "https://" + host;
+  $("#gh").textContent = s.gitea_host || "not set"; $("#js").textContent = s.jira_site || "not set";
+  $("#v-gitea").textContent = s.gitea_host; $("#v-jira").textContent = `${s.jira_site} · ${s.jira_project}`;
+  $("#v-host").textContent = host; $("#v-roots").textContent = s.roots.join(", ");
+  $("#v-env").textContent = `${s.env_rules} rule(s)`;
+}
+load();
+</script>
+</body>
+</html>

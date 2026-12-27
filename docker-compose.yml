@@ -1,0 +1,45 @@
+# Run with ./run-docker.sh (reads the Gitea token from your Mac Keychain, then docker compose up).
+services:
+  mission-control:
+    build: .
+    image: navins-mission-control:latest
+    container_name: navins-mission-control
+    restart: "no"
+    ports:
+      - "127.0.0.1:443:8443"            # HTTPS, host loopback only
+      - "127.0.0.1:80:8080"             # plain HTTP, only redirects to HTTPS
+    environment:
+      REPO_HUB_PATH_MAP: "/repos=${REPO_ROOT:-${HOME}/workrepos}"   # so Kiro/VS Code links use real Mac paths
+      SSH_AUTH_SOCK: /run/host-services/ssh-auth.sock
+      REPO_HUB_PORT: "8443"
+      REPO_HUB_REDIRECT_PORT: "8080"
+      REPO_HUB_TLS_CERT: /tls/cert.pem
+      REPO_HUB_TLS_KEY: /tls/key.pem
+      REPO_HUB_OUTLOOK_HELPER: "http://host.docker.internal:47615"   # host helper; pairing required
+      REPO_HUB_REQUIRE_CLIENT_CERT: "1"            # fail closed if the client cert setup is missing
+      REPO_HUB_CLIENT_CA: /tls/client-ca.pem       # public CA cert only (no key)
+      REPO_HUB_CLIENT_PINS: /tls/client.pem        # public client cert; its key lives only in the macOS Keychain
+      REPO_HUB_HOSTNAMES: "${HOSTNAMES:-navin-missioncontrol.com,mission-control.localhost}"   # extra names allowed in the Host header
+    volumes:
+      - "${REPO_ROOT:-${HOME}/workrepos}:/repos"                    # your repos (read-write: fetch/pull)
+      - mission-control-data:/data                                   # settings.json only, no secrets
+      - "${HOME}/.config/repo-hub/data:/kiro-data:ro"                # kiro-usage.json summary written by kiro_usage_sync.py (no credentials)
+      - "${HOME}/.config/repo-hub/tls:/tls:ro"                       # mkcert cert + key, read-only, never in the image
+      # No Outlook mount, by design: Docker Desktop must NOT get Full Disk Access, so no container can
+      # read Outlook's files. Outlook data will come from the host helper over an authenticated socket.
+      - "${HOME}/.ssh/known_hosts:/home/app/.ssh/known_hosts:ro"     # host keys only, no private keys
+      - /run/host-services/ssh-auth.sock:/run/host-services/ssh-auth.sock  # Docker Desktop's ssh-agent bridge
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/secrets:mode=0700,uid=1000,gid=1000,size=1m   # RAM only: token is piped in after start, gone on stop
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    # If git pull over SSH says "permission denied" on the agent socket, uncomment:
+    # user: "0:0"
+
+volumes:
+  mission-control-data:

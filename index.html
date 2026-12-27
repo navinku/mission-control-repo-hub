@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mission Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; --bd:#8884; --mut:#888; --ok:#1a7f37; --warn:#b26a00; --bad:#cf222e; --acc:#0969da; }
+  body { font: 14px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 16px 24px; max-width: 1500px; margin: 0 auto; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px;
+          padding: 14px 20px; margin-bottom: 14px; border-radius: 14px; color: #fff;
+          background: radial-gradient(120% 160% at 0% 0%, #1e3a8a 0%, transparent 55%),
+                      linear-gradient(115deg, #0b3d91 0%, #4f3df5 50%, #9d3df5 100%);
+          box-shadow: 0 6px 24px #3b2bd133, inset 0 1px 0 #ffffff26; }
+  .hero .id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .hero .logo { flex: none; font-size: 24px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px;
+                background: linear-gradient(145deg, #ffffff33, #ffffff0d); border: 1px solid #ffffff33; }
+  .hero .idt { min-width: 0; }
+  .hero h1 { font-size: 20px; margin: 0; letter-spacing: .2px; font-weight: 700; white-space: nowrap; }
+  .hero .greet { margin-top: 2px; font-size: 13px; color: #fffe; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hero .tag { margin-top: 1px; font-size: 11px; color: #ffffffa6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hero .acts { justify-self: end; display: flex; gap: 8px; }
+  .clocks { display: flex; gap: 6px; padding: 5px; border-radius: 14px; background: #0b103033; border: 1px solid #ffffff1f; }
+  .clk { min-width: 92px; padding: 5px 12px 6px; border-radius: 10px; text-align: center; line-height: 1; }
+  .clk .zl { display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 10px; font-weight: 700;
+             letter-spacing: 1px; text-transform: uppercase; color: #ffffffd9; }
+  .clk .zl i { width: 6px; height: 6px; border-radius: 50%; background: var(--zc); box-shadow: 0 0 6px var(--zc); }
+  .clk .tm { margin: 4px 0 3px; font: 600 20px/1 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; letter-spacing: .5px; white-space: nowrap; }
+  .clk .tm small { font-size: 12px; opacity: .6; margin-left: 1px; }
+  .clk .zd { font-size: 10px; color: #ffffff99; white-space: nowrap; }
+  .clk.home { background: #ffffff26; box-shadow: inset 0 0 0 1px #ffffff40; }
+  .clk + .clk { position: relative; } .clk + .clk::before { content: ""; position: absolute; left: -3px; top: 20%; bottom: 20%; width: 1px; background: #ffffff1f; }
+  .clk.home + .clk::before { display: none; }
+  @media (max-width: 1180px) { .hero { grid-template-columns: minmax(0, 1fr) auto; } .clocks { grid-column: 1 / -1; grid-row: 2; justify-self: center; } }
+  @media (max-width: 640px) { .clocks { flex-wrap: wrap; justify-content: center; } }
+  .hero code { background: #fff2; padding: 0 4px; border-radius: 4px; }
+  .stats { display: flex; gap: 6px; }
+  .stat { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 9px; border-radius: 999px; background: rgba(127,127,127,.15); font-size: 12px; }
+  .stat b { font-size: 13px; } .stat span { opacity: .8; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input[type=search] { padding: 6px 10px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; min-width: 240px; }
+  button { padding: 3px 9px; font-size: 12px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+  a.btn { padding: 3px 9px; font-size: 12px; border: 1px solid var(--bd); border-radius: 6px; color: inherit; text-decoration: none; }
+  a.btn:hover { border-color: var(--acc); text-decoration: none; }
+  button:hover:not(:disabled) { border-color: var(--acc); }
+  button:disabled { opacity: .5; cursor: default; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  th, td { text-align: left; padding: 7px 10px; overflow: hidden; border-bottom: 1px solid var(--bd); vertical-align: top; }
+  th { font-size: 12px; color: var(--mut); cursor: pointer; user-select: none; white-space: nowrap; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--bd); font-size: 12px; margin-right: 4px; white-space: nowrap; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .mut { color: var(--mut); }
+  .name { font-weight: 600; } .path { font-size: 11px; color: var(--mut); }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  th { position: sticky; top: 0; background: Canvas; z-index: 2; }
+  .actions { display: flex; gap: 5px; flex-wrap: nowrap; }
+  .detail td { background: #8881; }
+  pre { margin: 0; white-space: pre-wrap; font-size: 12px; }
+  a { color: var(--acc); text-decoration: none; } a:hover { text-decoration: underline; }
+  tr.group td { background: color-mix(in srgb, var(--c) 20%, transparent); border-left: 5px solid var(--c); font-weight: 600; cursor: pointer; padding: 8px 10px; }
+  tr.group .gname { color: var(--c); filter: brightness(.85); text-transform: uppercase; letter-spacing: .5px; }
+  tr.repo td:first-child { border-left: 5px solid var(--c); }
+  tr.repo.behind td { background: color-mix(in srgb, #f59e0b 16%, transparent); }
+  tr.repo.behind td:first-child { box-shadow: inset 0 0 0 0 transparent; }
+  .pill.behind { background: #f59e0b; border-color: #f59e0b; color: #1a1200; font-weight: 600; }
+  .pill.uptodate { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+  .pill.dirty { color: #c2410c; border-color: #c2410c88; background: color-mix(in srgb, #c2410c 10%, transparent); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--mut); margin: -2px 0 10px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  tr.group .gact { float: right; margin-top: -2px; display: flex; gap: 6px; font-weight: 400; }
+  #msg.toast { position: fixed; right: 18px; bottom: 16px; z-index: 20; max-width: 520px; font-size: 12px; padding: 6px 12px;
+               border-radius: 8px; border: 1px solid var(--bd); background: Canvas; color: inherit; box-shadow: 0 4px 14px #0002; }
+  #msg.toast:empty { display: none; }
+  .hset { color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 8px; background: #fff2; font-size: 13px; align-self: center; }
+  .hset:hover { background: #fff3; text-decoration: none; }
+  .repos { border: 1px solid var(--bd); border-radius: 10px; padding: 0 0 4px; }
+  .rhead { display: flex; gap: 12px; align-items: center; padding: 8px 12px; flex-wrap: wrap; border-radius: 10px 10px 0 0;
+           background: color-mix(in srgb, #0b3d91 10%, transparent); }
+  .rhead .bar { margin: 0 0 0 auto; }
+  .bar .sep { width: 1px; height: 20px; background: var(--bd); margin: 0 2px; }
+  .repos .legend { padding: 6px 12px 0; }
+  .today { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin: 0 0 12px; }
+  @media (max-width: 1100px) { .today { grid-template-columns: 1fr; } }
+  .tcard { border: 1px solid var(--bd); border-radius: 10px; min-width: 0; }
+  .thead { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 10px 10px 0 0;
+           background: color-mix(in srgb, #0f766e 12%, transparent); }
+  .tcard.cal .thead { background: color-mix(in srgb, #7c3aed 12%, transparent); }
+  .thead .sp { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .tbody { max-height: 360px; overflow: auto; }
+  .pad { padding: 10px 12px; }
+  .ttabs { display: flex; gap: 4px; flex-wrap: wrap; padding: 6px 10px; border-bottom: 1px solid var(--bd); }
+  .ttabs button.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 12%, transparent); }
+  .sev { display: inline-block; min-width: 18px; text-align: center; padding: 0 6px; border-radius: 9px; font-size: 11px; font-weight: 600; color: #fff; }
+  .sev.Critical { background: #b91c1c; } .sev.High { background: #ea580c; } .sev.Warning { background: #ca8a04; }
+  .sev.Info { background: #2563eb; } .sev.Resolved { background: #15803d; }
+  .orow { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--bd); font-size: 13px; align-items: start; }
+  .orow.unread .osub { font-weight: 600; }
+  .orow .when { font-size: 11px; color: var(--mut); white-space: nowrap; }
+  .orow .osub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .orow .ometa { font-size: 11px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .orow.alert { border-left: 4px solid var(--sc, #2563eb); }
+  .orow.alert.resolved { opacity: .65; }
+  .aact { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+  #jdlg { width: min(760px, 92vw); border: 1px solid var(--bd); border-radius: 12px; background: Canvas; color: inherit; padding: 16px 18px; }
+  .simt { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 11.5px; } .simt th, .simt td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--bd); vertical-align: top; }
+  #jdlg::backdrop, #adlg::backdrop { background: #0008; }
+  #adlg { width: min(860px, 94vw); max-height: 90vh; overflow: auto; border: 1px solid var(--bd); border-radius: 12px; background: Canvas; color: inherit; padding: 16px 20px; }
+  #adlg h3 { margin: 0 0 4px; font-size: 16px; } #adlg h4 { margin: 14px 0 6px; font-size: 13px; }
+  #adlg .agrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 16px; font-size: 12.5px; }
+  #adlg .agrid div span { display: block; font-size: 11px; color: var(--mut); }
+  #adlg .abox { border: 1px solid var(--bd); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
+  #adlg .ahist { font-size: 12px; } #adlg .ahist div { display: flex; gap: 10px; padding: 2px 0; border-bottom: 1px solid var(--bd); }
+  #adlg .arow { display: flex; gap: 8px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .orow .aact .adet-btn { font-size: 11px; }
+  .jdf h3 { margin: 0 0 10px; font-size: 15px; } .jdf label { display: block; margin: 8px 0; font-size: 12px; color: var(--mut); }
+  .jdf input, .jdf textarea, .jdf select { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 6px 8px; font: 13px ui-monospace, monospace;
+    border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; }
+  .jdf select { display: inline-block; width: auto; font-family: inherit; }
+  .jdf .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .live { font-size: 11px; color: var(--ok); white-space: nowrap; transition: background .3s; border-radius: 6px; padding: 0 4px; }
+  .live.flash { background: color-mix(in srgb, var(--ok) 25%, transparent); }
+  .afilt { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; padding: 6px 10px; }
+  .afilt button.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 12%, transparent); }
+  .envp { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .4px; padding: 0 5px; border-radius: 4px;
+          color: var(--ec); border: 1px solid var(--ec); background: color-mix(in srgb, var(--ec) 10%, transparent); vertical-align: 1px; }
+  .afilt select { padding: 2px 6px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; font-size: 12px; }
+  .orow code { font-size: 12px; } .orow details { margin-top: 2px; } .orow summary { cursor: pointer; font-size: 11px; }
+  .adet { font-size: 12px; padding: 4px 0 2px; } .adet ol { margin: 4px 0; padding-left: 18px; } .adet li { margin: 2px 0; }
+  .crow { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--bd); font-size: 13px; }
+  .crow.now { background: color-mix(in srgb, #7c3aed 14%, transparent); }
+  .crow.past { opacity: .5; } .crow.cancel .csub { text-decoration: line-through; }
+  .crow .csub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .cday { padding: 4px 12px; font-size: 11px; font-weight: 600; color: var(--mut); text-transform: uppercase; border-top: 1px solid var(--bd); }
+  .jpanel { border: 1px solid var(--bd); border-radius: 10px; margin: 0 0 12px; }
+  .jhead { display: flex; gap: 10px; align-items: center; padding: 8px 12px; cursor: pointer; font-weight: 600;
+           background: color-mix(in srgb, #0052cc 12%, transparent); border-radius: 10px 10px 0 0; }
+  .jhead .mut { font-weight: 400; } .jhead .sp { margin-left: auto; display: flex; gap: 8px; align-items: center; font-weight: 400; }
+  .jbody { max-height: 380px; overflow: auto; }
+  .jt { display: grid; grid-template-columns: 300px 1fr; gap: 4px 14px; padding: 8px 12px; border-top: 1px solid var(--bd); font-size: 13px; }
+  .jt .k a { font-weight: 600; } .jt .sum { color: inherit; }
+  .jt .meta { font-size: 11px; color: var(--mut); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 10px; font-size: 12px; margin: 2px 4px 2px 0;
+          border: 1px solid var(--c, var(--bd)); background: color-mix(in srgb, var(--c, #888) 12%, transparent); white-space: nowrap; }
+  .chip.sugg { border-style: dashed; background: transparent; cursor: pointer; }
+  .chip.sugg:hover { background: color-mix(in srgb, var(--c, #888) 18%, transparent); }
+  .chip button { border: 0; padding: 0 2px; font-size: 12px; line-height: 1; background: transparent; }
+  .jt input { padding: 2px 8px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 12px; width: 220px; }
+  .lbl { font-size: 11px; color: var(--mut); margin-right: 4px; }
+  .rebtn { margin-left: 8px; padding: 0 8px; font-size: 11px; }
+  #rdlg { width: min(640px, 94vw); } #rdlg .jdf label.inl { display: flex; gap: 8px; align-items: center; color: inherit; font-size: 13px; }
+  #rdlg .jdf label.inl input { display: inline-block; width: auto; margin: 0; }
+  .rdlist { max-height: 170px; overflow: auto; border: 1px solid var(--bd); border-radius: 6px; margin: 6px 0; }
+  .rdlist button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--bd); border-radius: 0; background: transparent; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .rdlist button:hover, .rdlist button.on { background: color-mix(in srgb, var(--acc, #1be7ff) 16%, transparent); }
+  .rdlist small { color: var(--mut); margin-left: 6px; }
+  .rdchips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; } .rdchips:empty { display: none; }
+  .rdpick { font-size: 13px; margin: 4px 0; } .rdok { color: #3ddc84; } .rdbad { color: #ff3b5c; }
+  .jchip { display: inline-block; font-size: 10px; padding: 0 6px; border-radius: 8px; margin: 2px 3px 0 0;
+           background: color-mix(in srgb, #0052cc 14%, transparent); border: 1px solid #0052cc55; }
+</style>
+<link rel="stylesheet" href="/theme.css">
+<style>
+.kiro{margin:14px 0}.kiro .kk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:12px}
+.kiro .kk div{border-left:3px solid var(--c,#1be7ff);padding:4px 10px;background:#0b1626}.kiro .kk i{display:block;font-style:normal;font-size:12px;color:#9fb2c8}
+.kiro .kk b{font-size:20px}.kiro .kk span{display:block;font-size:11px;color:#7f93ad}
+.kiro .kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;padding:0 12px 12px}
+.kiro .kbar{height:6px;background:#12233a;margin:2px 0 8px}.kiro .kbar i{display:block;height:100%;background:var(--c,#1be7ff)}
+.kiro .krow{font-size:13px;display:flex;justify-content:space-between;gap:8px}.kiro h4{margin:10px 0 6px;font-size:13px;font-weight:600;color:#7fe9ff}
+.kiro .spark{display:flex;align-items:flex-end;gap:2px;height:60px}.kiro .spark i{flex:1;background:#1be7ff;min-height:1px;opacity:.8}
+.kiro .sg{border-left:3px solid var(--c);padding:8px 12px;margin:8px 0;background:#0b1626;font-size:13px;line-height:1.45}.kiro .sg b{display:block}
+</style>
+</head>
+<body>
+<div class="fx-sweep" aria-hidden="true"></div>
+<div class="pops" id="pops" aria-live="assertive"></div>
+<header class="hero">
+  <div class="id">
+    <div class="op" id="op"><img src="/assets/operator.png" alt="Operator" onerror="this.closest('.op').classList.add('noimg'); this.remove()"></div>
+    <div class="logo"><svg class="radar" viewBox="0 0 54 54" aria-hidden="true">
+      <defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#1be7ff" stop-opacity="0"/><stop offset="1" stop-color="#1be7ff" stop-opacity=".7"/></linearGradient></defs>
+      <circle cx="27" cy="27" r="25" fill="#02101e" stroke="#1be7ff88"/><circle cx="27" cy="27" r="16" fill="none" stroke="#1be7ff44"/>
+      <circle cx="27" cy="27" r="7" fill="none" stroke="#1be7ff33"/><path d="M27 2v50M2 27h50" stroke="#1be7ff22"/>
+      <path class="sw" d="M27 27 L27 2 A25 25 0 0 1 49 15 Z" fill="url(#rg)"/>
+      <circle class="blip" cx="37" cy="18" r="2" fill="#ff2bd6"/><circle class="blip" cx="16" cy="34" r="1.6" fill="#7dff6a" style="animation-delay:.6s"/></svg></div>
+    <div class="idt">
+      <h1 id="title">Navin's Mission Control</h1>
+      <div class="greet" id="greet"></div>
+      <div class="tag"><span class="on">●</span> Running on this Mac · repos, Jira, Outlook and alerts in one place</div>
+    </div>
+  </div>
+  <div class="clocks" id="clocks" role="group" aria-label="World clocks"></div>
+  <nav class="acts">
+    <button class="sndbtn" id="sndbtn" title="Sound and pop-up alerts for meetings and new Production alerts">🔇 Alerts off</button>
+    <a class="hset" href="/costs" title="Draw a dashboard from a cost report email">💰 Costs</a>
+    <a class="hset" href="/scaling" title="Scaling trends and advice from your alert emails">📈 Scaling</a>
+    <a class="hset" href="/setup" title="First-time setup and how it works">🧭 Setup</a>
+    <a class="hset" href="/settings" title="Settings">⚙ Settings</a>
+  </nav>
+</header>
+<div class="feed" id="feed"><span class="fl">RECENT ACTIVITY ▸</span><span class="cur"></span></div>
+<div class="toast" id="msg"></div>
+<section class="deck" id="deck" aria-label="Status overview">
+  <a class="kpi" id="dk-prod" href="#today" data-go="prod"><i>Production alerts</i><b>-</b><span>open right now</span></a>
+  <a class="kpi" id="dk-crit" href="#today" data-go="crit"><i>Critical alerts</i><b>-</b><span>open, any environment</span></a>
+  <a class="kpi" id="dk-cert" href="#cpanel"><i>Certificates</i><b>-</b><span>need attention</span></a>
+  <a class="kpi" id="dk-next" href="#cbody"><i>Next meeting</i><b>-</b><span>&nbsp;</span></a>
+  <a class="kpi" id="dk-cost" href="/costs"><i>AWS cost</i><b>-</b><span>latest report</span></a>
+  <a class="kpi" id="dk-jira" href="#jpanel"><i>My Jira tickets</i><b>-</b><span>open</span></a>
+  <a class="kpi" id="dk-repo" href="#repos"><i>Repos to update</i><b>-</b><span>behind the server</span></a>
+</section>
+<div class="today" id="today">
+  <div class="tcard">
+    <div class="thead"><b>Your inbox</b> <span class="mut" id="ocount"></span> <span class="live" id="olive"></span>
+      <span class="sp"><span id="osev"></span><button id="orefresh">Refresh</button></span></div>
+    <div class="ttabs" id="otabs"></div>
+    <div class="tbody" id="obody"><div class="mut pad">Loading...</div></div>
+  </div>
+  <div class="side">
+    <div class="tcard certs" id="cpanel">
+      <div class="thead"><b>Website certificates</b> <span class="mut" id="ccountc"></span>
+        <span class="sp"><span class="mut" id="cchecked"></span><button id="crefresh">Check again</button></span></div>
+      <div class="tbody" id="cbodyc"><div class="mut pad">Loading...</div></div>
+    </div>
+    <div class="tcard cal">
+      <div class="thead"><b>Your meetings</b> <span class="mut" id="ccount"></span>
+        <span class="sp"><button id="calhide" aria-expanded="false" title="Hide or show your meetings, handy when you share your screen">👁 Show</button></span></div>
+      <div class="tbody" id="cbody"><div class="mut pad">Loading...</div></div>
+    </div>
+  </div>
+</div>
+<div class="tcard kiro" id="kpanel">
+  <div class="thead"><b>Your Kiro usage</b> <span class="mut" id="kmeta"></span>
+    <span class="sp"><span class="mut" id="kgen"></span></span></div>
+  <div class="tbody" id="kbody"><div class="mut pad">Loading...</div></div>
+</div>
+<div class="jpanel" id="jpanel">
+  <div class="jhead" id="jhead"><span id="jcaret">▾</span> Your open Jira tickets <span class="mut" id="jcount"></span>
+    <span class="sp"><label><input type="checkbox" id="junlinked"> Not linked to a repo</label><button id="jrefresh">Refresh</button></span></div>
+  <div class="jbody" id="jbody"><div class="jt mut">Loading...</div></div>
+</div>
+<datalist id="repolist"></datalist>
+<dialog id="adlg"><div id="abody"></div></dialog>
+<dialog id="jdlg">
+  <form method="dialog" class="jdf">
+    <h3>Create Jira ticket in <span id="jdProj">IN</span> · assigned to you</h3>
+    <label>Summary<input id="jdSum" maxlength="250"></label>
+    <label>Priority <select id="jdPrio"><option>Critical</option><option>Major</option><option>Significant</option><option>Minor</option><option>Trivial</option></select>
+      <span class="mut">Type: Task · Labels: <span id="jdLabels"></span></span></label>
+    <label>Description<textarea id="jdDesc" rows="14"></textarea></label>
+    <div id="jdRel" class="warn" style="font-size:12px"></div>
+    <div class="row"><button value="cancel">Cancel</button><button type="button" id="jdCreate">Create ticket</button> <span id="jdMsg" class="mut"></span></div>
+    <div class="mut" style="font-size:11px">Everything above is sent to your Jira site only. Edit or remove anything you don't want in the ticket.</div>
+  </form>
+</dialog>
+<dialog id="rdlg">
+  <form method="dialog" class="jdf" onsubmit="return false">
+    <h3>Reassign <span id="rdKey"></span></h3>
+    <div class="mut" id="rdSum" style="font-size:12px"></div>
+    <label>Who should take it?<input id="rdQ" placeholder="Type a name" autocomplete="off"></label>
+    <div class="rdchips" id="rdRecent"></div>
+    <div class="rdlist" id="rdList"><div class="mut pad">Loading people from Jira...</div></div>
+    <div class="rdpick" id="rdPick">Nobody picked yet.</div>
+    <label id="rdEmailL">Their work email (Teams needs it to tag them)<input id="rdEmail" type="email" placeholder="name@company.com" autocomplete="off"></label>
+    <label>A note for them (optional)<textarea id="rdNote" rows="2" maxlength="300" placeholder="Why you are handing it over, what you already checked"></textarea></label>
+    <label class="inl"><input type="checkbox" id="rdNotify"> <span id="rdNotifyT">Tell the Teams group</span></label>
+    <label id="rdMsgL">Message to the group (you can edit it)<textarea id="rdMsg" rows="5"></textarea></label>
+    <div class="row"><button value="cancel">Close</button><button type="button" id="rdGo" disabled>Reassign</button><button type="button" id="rdRetry" style="display:none">Try Teams again</button></div>
+    <div id="rdOut" class="mut" style="font-size:12px;margin-top:6px"></div>
+    <div class="mut" style="font-size:11px">The ticket is changed in Jira only. The Teams message goes only to the webhook you saved in Settings.</div>
+  </form>
+</dialog>
+<section class="repos" id="repos">
+<div class="rhead"><b>Local repositories</b>
+  <div class="stats" id="stats"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Filter by name, path, branch">
+    <label><input id="onlyBehind" type="checkbox"> Behind the server only</label>
+    <label><input id="onlyDirty" type="checkbox"> Has unsaved changes only</label>
+    <span class="sep"></span>
+    <button id="rescan" title="Look for new or removed repos">Rescan</button>
+    <button id="fetchAll">Check for updates</button>
+    <button id="pullAll" title="Pull every clean repo that is behind">Update all behind</button>
+    <button id="prsAll">Check open PRs</button>
+  </div>
+</div>
+<div class="legend" id="legend"></div>
+<table>
+  <colgroup><col style="width:21%"><col style="width:11%"><col style="width:11%"><col style="width:20%"><col style="width:17%"><col style="width:112px"><col style="width:112px"></colgroup>
+  <thead><tr>
+    <th data-k="name">Repo</th><th data-k="branch">Branch</th><th data-k="state">State</th>
+    <th data-k="date">Last commit</th><th data-k="prs">Open PRs <span id="prTotal" class="mut"></span></th><th>Open in</th><th>Git</th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+</section>
+<script src="/costlogic.js"></script>
+<script>
+const TOKEN = "__TOKEN__";
+const H = { "X-Token": TOKEN, "Content-Type": "application/json" };
+let CFG = { open_mode: "native" }, repos = [], prs = {}, busy = new Set(), sortK = "name", sortDir = 1, collapsed = new Set();
+const PRESET = { prod: 215, forkrepos: 165, "pers-prj": 280, sandbox: 335, sqlservercon: 30 };
+function hue(g) { if (g in PRESET) return PRESET[g]; let n = 0; for (const c of g) n = (n * 31 + c.charCodeAt(0)) % 360; return n; }
+const catColor = g => `hsl(${hue(g)} 65% 48%)`;
+let JIRA = null, jOpen = true;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const say = t => { if (typeof feed === "function") try { feed(t); } catch {} $("#msg").textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { $("#msg").textContent = ""; }, 6000); };
+
+async function api(path, opts) {
+  const r = await fetch(path, { headers: H, ...opts });
+  return r.json();
+}
+async function load(rescan) {
+  say("Loading...");
+  const d = await api("/api/repos" + (rescan ? "?rescan=1" : ""));
+  repos = d.repos; render();
+  say(`${repos.length} repos in ${d.roots.join(", ")}`);
+}
+function stateOf(r) {
+  if (r.error) return { t: "error", c: "bad" };
+  if (r.behind) return { t: `behind ${r.behind}`, c: "behind" };
+  return { t: "up to date", c: "uptodate" };
+}
+function filtered() {
+  const q = $("#q").value.toLowerCase();
+  let l = repos.filter(r => (r.name + r.path + (r.branch || "")).toLowerCase().includes(q));
+  if ($("#onlyBehind").checked) l = l.filter(r => r.behind > 0);
+  if ($("#onlyDirty").checked) l = l.filter(r => r.dirty > 0);
+  const key = r => ({
+    name: r.name.toLowerCase(), branch: r.branch || "", state: r.behind || 0,
+    date: r.last?.date || "", prs: prs[r.id]?.open_prs ?? prs[r.id]?.prs?.length ?? -1,
+  }[sortK]);
+  return l.sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * sortDir);
+}
+function prCell(r) {
+  const p = prs[r.id];
+  const link = r.pr_url ? `<a href="${esc(r.pr_url)}" target="_blank" rel="noopener" title="Open PR page on the server">all PRs ↗</a>` : "";
+  if (!p) return `<button data-act="prs" data-id="${esc(r.id)}">Check</button> ${link}`;
+  if (p.loading) return `<span class="mut">checking...</span>`;
+  if (p.error) return `<span class="mut" title="${esc(p.error)}">${esc(p.error)}</span> ${link}`;
+  const n = p.prs.length;
+  if (!n) return `<b class="ok">0</b> open ${link}`;
+  const chips = p.prs.slice(0, 4).map(x =>
+    `<a class="pill" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)} (${esc(x.user)})">#${x.number}</a>`).join("");
+  const more = n > 4 ? `<a href="#" data-act="toggle" data-id="${esc(r.id)}">+${n - 4} more</a>` : "";
+  const extra = p.open_issues != null ? `<div class="mut">${p.open_issues} open issues</div>` : "";
+  return `<a href="#" data-act="toggle" data-id="${esc(r.id)}" title="Show titles"><b class="warn">${n}</b> open</a><div>${chips}${more}</div>${extra}`;
+}
+function render() {
+  const rows = [];
+  const list = filtered(), groups = {};
+  for (const r of list) (groups[r.group] ??= []).push(r);
+  const order = Object.keys(groups).sort((a, b) => (a === "prod" ? -1 : b === "prod" ? 1 : a.localeCompare(b)));
+  for (const g of order) {
+    const items = groups[g], behind = items.filter(r => r.behind).length, dirty = items.filter(r => r.dirty).length;
+    const open = !collapsed.has(g);
+    rows.push(`<tr class="group" data-g="${esc(g)}" style="--c:${catColor(g)}"><td colspan="7">${open ? "▾" : "▸"} <span class="gname">${esc(g)}</span>
+      <span class="mut">· ${items.length} repos · ${behind} behind · ${dirty} dirty</span>
+      <span class="gact">
+        <button data-gact="fetch" data-g="${esc(g)}">Fetch group</button>
+        <button data-gact="pull" data-g="${esc(g)}" ${behind ? "" : "disabled"}>Pull behind</button>
+        <button data-gact="prs" data-g="${esc(g)}">Check PRs</button></span></td></tr>`);
+    if (open) renderRepos(items, rows);
+  }
+  $("#legend").innerHTML = order.map(g => `<span><i class="sw" style="background:${catColor(g)}"></i>${esc(g)}</span>`).join("") +
+    `<span>|</span><span><i class="sw" style="background:#f59e0b"></i>behind, needs pull</span><span><i class="sw" style="background:#c2410c"></i>uncommitted changes</span><span><i class="sw" style="background:var(--ok)"></i>up to date</span>`;
+  $("#stats").innerHTML = [["repos", repos.length], ["behind", repos.filter(r => r.behind).length],
+    ["dirty", repos.filter(r => r.dirty).length],
+    ["open PRs", Object.values(prs).reduce((s, p) => s + (p.prs?.length || 0), 0)]]
+    .map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("");
+  const tot = Object.values(prs).reduce((s, p) => s + (p.prs?.length || 0), 0);
+  $("#prTotal").textContent = tot ? `(${tot})` : "";
+  $("#rows").innerHTML = rows.join("") || `<tr><td colspan="7" class="mut">No repos match.</td></tr>`;
+}
+function renderRepos(items, rows) {
+  for (const r of items) {
+    const s = stateOf(r), b = busy.has(r.id);
+    const pills = [];
+    if (r.dirty) pills.push(`<span class="pill dirty">${r.dirty} changed</span>`);
+    if (r.ahead) pills.push(`<span class="pill">ahead ${r.ahead}</span>`);
+    if (!r.upstream && !r.error) pills.push(`<span class="pill mut">no upstream</span>`);
+    rows.push(`<tr class="repo ${r.behind ? "behind" : ""}" style="--c:${catColor(r.group)}">
+      <td><div class="name one" title="${esc(r.name)}">${esc(r.name)}</div>${(r.jira || []).length && JIRA?.site ? `<div class="one">${r.jira.map(k => `<a class="jchip" href="https://${esc(JIRA.site)}/browse/${esc(k)}" target="_blank" rel="noopener noreferrer">${esc(k)}</a>`).join("")}</div>` : ""}<div class="path one" title="${esc(r.path)}">${esc((r.host_path || r.path).replace(/^\/Users\/[^/]+/, "~"))}</div></td>
+      <td><div class="one" title="${esc(r.branch)}">${esc(r.branch)}</div></td>
+      <td><span class="pill ${s.c}">${s.t}</span>${pills.join("")}</td>
+      <td>${r.last ? `<div class="one">${esc(r.last.date)} <span class="mut">${esc(r.last.author)}</span></div><div class="path one" title="${esc(r.last.subject)}">${esc(r.last.subject)}</div>` : ""}</td>
+      <td>${prCell(r)}</td>
+      <td><div class="actions">
+        ${CFG.open_mode === "url"
+          ? `<a class="btn" href="kiro://file${encodeURI(r.host_path)}" title="Open in Kiro IDE">Kiro</a><a class="btn" href="vscode://file${encodeURI(r.host_path)}" title="Open in VS Code">Code</a>`
+          : `<button data-open="kiro" data-id="${esc(r.id)}" title="Open in Kiro IDE">Kiro</button><button data-open="vscode" data-id="${esc(r.id)}" title="Open in VS Code">Code</button>`}
+      </div></td>
+      <td><div class="actions">
+        <button data-act="fetch" data-id="${esc(r.id)}" ${b ? "disabled" : ""}>Fetch</button>
+        <button data-act="pull" data-id="${esc(r.id)}" ${b || !r.behind ? "disabled" : ""}>Pull</button>
+      </div></td></tr>`);
+    const p = prs[r.id];
+    if (p?.open && p.prs?.length) {
+      rows.push(`<tr class="detail"><td colspan="7">${p.prs.map(x =>
+        `<div><a href="${esc(x.url)}" target="_blank" rel="noopener">#${x.number}</a> ${esc(x.title)}
+         <span class="mut">· ${esc(x.user)} · ${esc(x.from)} → ${esc(x.to)} · ${esc(x.updated)}${x.draft ? " · draft" : ""}</span></div>`).join("")}</td></tr>`);
+    }
+  }
+}
+async function act(kind, id) {
+  const r = repos.find(x => x.id === id);
+  busy.add(id); render();
+  try {
+    if (kind === "prs") {
+      const was = prs[id]?.open;
+      prs[id] = { ...(await api("/api/prs?id=" + encodeURIComponent(id))), open: was ?? false };
+    } else {
+      const d = await api("/api/" + kind, { method: "POST", body: JSON.stringify({ id }) });
+      Object.assign(r, d.info);
+      say(`${r.name}: ${d.ok ? kind + " ok" : kind + " failed"} - ${(d.output || "").split("\n").slice(-1)[0]}`);
+      if (!d.ok) alert(`${r.name}: ${kind} failed\n\n${d.output}`);
+    }
+  } catch (e) { say(`${r.name}: ${e}`); }
+  busy.delete(id); render();
+}
+async function pool(ids, kind, n = 4) {
+  const q = [...ids];
+  await Promise.all(Array.from({ length: n }, async () => { while (q.length) await act(kind, q.shift()); }));
+}
+$("#rows").addEventListener("click", async e => {
+  const ga = e.target.closest("[data-gact]");
+  if (ga) {
+    e.stopPropagation();
+    const g = ga.dataset.g, k = ga.dataset.gact;
+    let t = repos.filter(r => r.group === g && filtered().includes(r));
+    if (k === "pull") {
+      t = t.filter(r => r.behind > 0 && !r.dirty);
+      if (!t.length || !confirm(`Pull ${t.length} repos in ${g}?\n\n` + t.map(r => r.name).join("\n"))) return;
+    }
+    if (k === "prs") t = t.filter(r => r.host);
+    await pool(t.map(r => r.id), k, k === "pull" ? 3 : 4); say(`${g}: ${k} done`); return;
+  }
+  const op = e.target.closest("[data-open]");
+  if (op) {
+    const r = repos.find(x => x.id === op.dataset.id);
+    const d = await fetch("/api/open", { method: "POST", headers: H, body: JSON.stringify({ id: r.id, app: op.dataset.open }) }).then(x => x.json());
+    say(d.ok ? `Opening ${r.name} in ${op.textContent}...` : `Could not open ${r.name}: ${d.output || d.error}`);
+    return;
+  }
+  const gr = e.target.closest("tr.group");
+  if (gr) { const g = gr.dataset.g; collapsed.has(g) ? collapsed.delete(g) : collapsed.add(g); return render(); }
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  e.preventDefault();
+  const { act: a, id } = el.dataset;
+  if (a === "toggle") { prs[id].open = !prs[id].open; render(); } else act(a, id);
+});
+$("#q").oninput = $("#onlyBehind").onchange = $("#onlyDirty").onchange = render;
+$("#rescan").onclick = () => load(true);
+$("#fetchAll").onclick = async () => { await pool(filtered().map(r => r.id), "fetch", 4); say("Fetch all done"); };
+$("#prsAll").onclick = async () => { await pool(filtered().filter(r => r.host).map(r => r.id), "prs", 4); say("PR check done"); };
+$("#pullAll").onclick = async () => {
+  const t = filtered().filter(r => r.behind > 0 && !r.dirty);
+  if (!t.length) return say("Nothing behind and clean");
+  if (!confirm(`Pull ${t.length} repos?\n\n` + t.map(r => r.name).join("\n"))) return;
+  await pool(t.map(r => r.id), "pull", 3); say("Pull all done");
+};
+document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
+  sortDir = sortK === th.dataset.k ? -sortDir : 1; sortK = th.dataset.k; render();
+});
+// ---------------------------------------------------------------- Outlook (read-only)
+let OUT = null, oTab = "Alert", aEnv = "All", aFam = "All", aOpenOnly = false;
+const aOpenIds = new Set();
+const ENVC = { Production: "#b91c1c", Staging: "#7c3aed", UAT: "#0891b2", QA: "#0d9488", Dev: "#2563eb", CICD: "#ca8a04", Infra: "#be185d", Resold: "#4d7c0f", Unknown: "#6b7280" };
+const SEVC = { Critical: "#b91c1c", High: "#ea580c", Warning: "#ca8a04", Info: "#2563eb", Resolved: "#15803d" };
+const fmtT = iso => { const d = new Date(iso); return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+function fmtWhen(iso) {
+  const d = new Date(iso), now = new Date();
+  if (d.toDateString() === now.toDateString()) return fmtT(iso);
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "Yest " + fmtT(iso);
+  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+const acctText = g => g.account_name ? (g.account && g.account !== g.account_name ? `${g.account_name} (${g.account})` : g.account_name) : g.account;
+const outLink = (href, label, title) => href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(title || "")}">${label}</a>` : "";
+const tChips = ks => (ks || []).map(k => JIRA?.site ? `<a class="jchip" href="https://${esc(JIRA.site)}/browse/${esc(k)}" target="_blank" rel="noopener noreferrer">${esc(k)}</a>` : `<span class="jchip">${esc(k)}</span>`).join("");
+function outlookGate(body) {
+  const o = OUT;
+  if (!o) return true;
+  if (o.helper === "down") { body.innerHTML = `<div class="pad mut">Outlook helper is not running on this Mac. Start it with <code>./helper/install-agent.sh</code>.</div>`; return true; }
+  if (!o.paired) {
+    body.innerHTML = `<div class="pad">${o.error ? `<div class="warn" style="margin-bottom:6px">${esc(o.error)}</div>` : ""}Outlook is not connected yet. Your code for this session: <b style="font-size:16px;letter-spacing:2px">${esc(o.code.slice(0, 3))} ${esc(o.code.slice(3))}</b>
+      <div class="mut" style="margin:4px 0 8px">Press the button below, then click <b>Allow</b> on the Mac pop-up, but only if it shows the same code.</div>
+      <button id="opair">Connect Outlook (read-only)</button> <span id="opmsg" class="mut"></span></div>`;
+    $("#opair").onclick = async () => {
+      $("#opmsg").textContent = "Waiting for you to click Allow on the Mac...";
+      const r = await fetch("/api/outlook/pair", { method: "POST", headers: H, body: "{}" }).then(x => x.json());
+      $("#opmsg").textContent = r.ok ? "Paired." + (r.restored?.length ? ` Restored from Keychain: ${r.restored.join(", ")}.` : "") : (r.error || "Pairing failed");
+      if (r.ok) {
+        $("#obody").innerHTML = `<div class="pad mut">Paired. Loading mail from Outlook...</div>`;
+        $("#cbody").innerHTML = `<div class="pad mut">Loading calendar from Outlook (can take up to a minute the first time)...</div>`;
+        loadOutlook(true); if (r.restored?.includes("jira")) loadJira(true); if (r.restored?.includes("gitea")) location.reload(); }
+    };
+    return true;
+  }
+  return false;
+}
+// Meetings are hidden by default, and hide again 30 seconds after you show them, so a screen share never exposes them.
+// Not remembered across reloads on purpose: every page load starts hidden.
+const CAL_SHOW_SECS = 30;
+let CALHIDE = true, calLeft = 0, calTimer = null;
+function drawCalBtn() {
+  const b = $("#calhide"); if (!b) return;
+  b.textContent = CALHIDE ? "👁 Show" : `🙈 Hide (${calLeft}s)`; b.setAttribute("aria-expanded", CALHIDE ? "false" : "true");
+  b.title = CALHIDE ? `Meetings are hidden. Click to show them for ${CAL_SHOW_SECS} seconds.` : "Click to hide your meetings now. They hide on their own when the countdown ends.";
+}
+function setCal(hide) {
+  CALHIDE = hide; clearInterval(calTimer); calTimer = null;
+  if (!hide) { calLeft = CAL_SHOW_SECS; calTimer = setInterval(() => { if (--calLeft <= 0) setCal(true); else drawCalBtn(); }, 1000); }
+  drawCalBtn(); if (OUT) renderOutlook(); updateDeck();
+}
+function toggleCal() { setCal(!CALHIDE); }
+function renderOutlook() {
+  const ob = $("#obody"), cb = $("#cbody");
+  if (outlookGate(ob)) { cb.innerHTML = `<div class="pad mut">Waiting for pairing.</div>`; $("#otabs").innerHTML = ""; return; }
+  const o = OUT;
+  $("#osev").innerHTML = ["Critical", "High", "Warning"].map(s => o.open_by_sev[s] ? `<span class="sev ${s}" title="open ${s} alerts">${o.open_by_sev[s]}</span>` : "").join(" ");
+  $("#ocount").textContent = `(${o.unread} unread · latest ${o.newest ? fmtWhen(o.newest) : "none"})`;
+  const cats = ["Alert", "Jira", "Code", "Personal", "Calendar", "Newsletter", "Other"];
+  const cnt = c => c === "Alert" ? o.alerts.filter(g => g.open).length : (o.counts[c] || 0);
+  $("#otabs").innerHTML = cats.map(c => `<button data-otab="${c}" class="${c === oTab ? "on" : ""}">${c} <span class="mut">${cnt(c)}</span></button>`).join("");
+  let html = "";
+  if (oTab === "Alert") {
+    const envs = ["Production", "Staging", "UAT", "QA", "Dev", "CICD", "Infra", "Resold", "Unknown"];
+    const fams = (o.families || []).filter(f => o.alerts.some(g => g.family === f));
+    const envPresent = envs.filter(e => o.alerts.some(g => g.env === e));
+    const filt = `<div class="afilt">${["All", ...fams].map(f => `<button data-afam="${esc(f)}" class="${aFam === f ? "on" : ""}">${esc(f)}${f !== "All" && o.open_by_family?.[f] ? ` <span class="sev Critical">${o.open_by_family[f]}</span>` : ""}</button>`).join("")}
+      <select id="aenvsel" title="Environment">${["All", ...envPresent].map(e => `<option ${aEnv === e ? "selected" : ""}>${e}</option>`).join("")}</select>
+      <label class="mut"><input type="checkbox" id="aopen" ${aOpenOnly ? "checked" : ""}> Open only</label></div>`;
+    let rows = "";
+    for (const fam of fams) {
+      if (aFam !== "All" && aFam !== fam) continue;
+      const gs = o.alerts.filter(g => g.family === fam && (aEnv === "All" || g.env === aEnv) && (!aOpenOnly || g.open));
+      if (!gs.length) continue;
+      const envNote = [...new Set(gs.filter(g => g.open).map(g => g.env_short))].join(", ");
+      rows += `<div class="cday">${esc(fam)} <span class="mut">· ${gs.filter(g => g.open).length} open${envNote ? " · " + esc(envNote) : ""}</span></div>`;
+      rows += gs.map(g => {
+        const id = "a" + btoa(unescape(encodeURIComponent(g.env + g.kind + g.resource + g.subject))).replace(/[^a-z0-9]/gi, "").slice(0, 24);
+        const sev = g.open ? g.worst : "Resolved";
+        return `<div class="orow alert ${g.open ? "" : "resolved"}" style="--sc:${SEVC[sev]}">
+          <div class="when">${fmtWhen(g.last)}</div>
+          <div><div class="osub" title="${esc(g.subject)}"><span class="sev ${sev}">${sev}</span>
+              <span class="envp" style="--ec:${ENVC[g.env]}" title="Environment: ${esc(g.env)}">${esc(g.env_short)}</span>
+              ${g.account || g.account_name ? `<span class="envp" style="--ec:#475569" title="${g.account_name && !g.account ? "Account taken from the sender address" : "AWS account " + esc(g.account)}">${esc(g.account_name || g.account)}</span>` : ""}
+              <b>${esc(g.kind_label)}</b>${g.resource ? ` on <code>${esc(g.resource)}</code>` : ""}${g.metric ? ` · <b>${esc(g.metric)}</b>` : ""}</div>
+            <div class="ometa">${[`Environment: ${g.env}`, (g.account || g.account_name) && `Account: ${acctText(g)}`, g.region && "Region: " + g.region,
+              `${g.count === 1 ? "seen once" : "seen " + g.count + " times"}, first ${fmtWhen(g.first)}`, "from " + (g.latest.from_name || g.latest.from)].filter(Boolean).map(esc).join(" · ")}</div>
+            ${g.related.length ? `<span class="lbl">Related</span>${tChips(g.related)}` : ""}
+            <details data-aid="${id}" ${aOpenIds.has(id) ? "open" : ""}><summary class="mut">What this means and what to check first</summary>
+              <div class="adet"><div class="mut">${esc(g.subject)}</div>${g.latest.preview ? `<div class="mut">${esc(g.latest.preview)}</div>` : ""}
+              <ol>${g.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+              <div class="mut" style="font-size:11px">These are general tips based on the alert text. Check your own runbook first.</div></div></details></div>
+          <div class="aact"><button class="adet-btn" data-adetail="${esc(g.sig)}" title="Everything about this alert, earlier Jira tickets and ticket creation">Details</button>${outLink(g.latest.link, "Open ↗", "Open the latest one in Outlook on the web")}
+            ${o.alert_tickets?.[g.sig] ? tChips([o.alert_tickets[g.sig]]) : (o.jira_ready ? `<button data-jcreate="${esc(g.sig)}" title="Create a ${esc(o.jira_project)} ticket from this alert, assigned to you">+ Jira</button>` : "")}</div></div>`;
+      }).join("");
+    }
+    html = filt + (rows || `<div class="pad mut">No alerts in the last ${esc(String(SETTINGS_DAYS))} days.</div>`);
+  } else {
+    html = o.mail.filter(m => m.category === oTab).map(m => `<div class="orow ${m.unread ? "unread" : ""}">
+        <div class="when">${fmtWhen(m.received)}</div>
+        <div><div class="osub" title="${esc(m.subject)}">${esc(m.subject)}</div>
+          <div class="ometa" title="${esc(m.preview)}">${esc(m.from_name || m.from)}${m.sub ? " · " + esc(m.sub) : ""}${m.folder ? " · " + esc(m.folder) : ""} — ${esc(m.preview)}</div>
+          ${tChips(m.tickets)}</div>
+        <div>${outLink(m.link, "Open ↗", "Open in Outlook on the web")}</div></div>`).join("") || `<div class="pad mut">Nothing here.</div>`;
+  }
+  ob.innerHTML = [o.error, o.mail_error].filter(Boolean).map(e => `<div class="pad bad">${esc(e)}</div>`).join("") + html;
+
+  const evs = (o.calendar?.events || []), now = Date.now();
+  $("#ccount").textContent = `(${evs.filter(e => !e.cancelled && new Date(e.end || e.start) > now).length} coming up)`;
+  let day = "", ch = "";
+  for (const e of evs) {
+    const d = new Date(e.start).toDateString();
+    if (d !== day) { day = d; const tm = new Date(); tm.setDate(tm.getDate() + 1);
+      const label = d === new Date().toDateString() ? "Today" : d === tm.toDateString() ? "Tomorrow" : new Date(e.start).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+      ch += `<div class="cday">${label} <span class="mut">${evs.filter(x => new Date(x.start).toDateString() === d && !x.cancelled).length}</span></div>`; }
+    const s = new Date(e.start).getTime(), en = new Date(e.end || e.start).getTime();
+    const cls = e.cancelled ? "cancel" : en < now ? "past" : (s <= now && now < en ? "now" : (s - now < 10 * 60e3 ? "soon" : ""));
+    ch += `<div class="crow ${cls}"><div class="when">${e.all_day ? "All day" : fmtT(e.start) + "–" + (e.end ? fmtT(e.end) : "")}</div>
+      <div><div class="csub" title="${esc(e.subject)}">${esc(e.subject)}</div><div class="ometa">${esc(e.location)}</div>${tChips(e.tickets)}</div>
+      <div>${e.join && !e.cancelled && en > now ? `<a class="btn" href="${esc(e.join)}" target="_blank" rel="noopener noreferrer">Join</a>` : ""}</div></div>`;
+  }
+  if (CALHIDE) {
+    $("#ccount").textContent = "(hidden)";
+    cb.innerHTML = `<div class="pad mut">🔒 Meetings are hidden so they do not show on a shared screen. Click <b>Show</b> to see them for 30 seconds.</div>`;
+    clearTimeout(renderOutlook.t);
+    if (o.calendar_loading) renderOutlook.t = setTimeout(() => loadOutlook(false), 5000);
+    return;
+  }
+  cb.innerHTML = (o.calendar_error ? `<div class="pad bad">${esc(o.calendar_error)}</div>` : "") +
+    (o.calendar_loading ? `<div class="pad mut">${o.calendar_error ? "Retrying in the background..." : "Loading calendar from Outlook (the first load reads every recurring series, later refreshes are quick)..."}</div>`
+      : (ch || `<div class="pad mut">No meetings in the next 7 days.</div>`));
+  clearTimeout(renderOutlook.t);
+  if (o.calendar_loading) renderOutlook.t = setTimeout(() => loadOutlook(false), 5000);
+}
+const SETTINGS_DAYS = 7;
+async function loadOutlook(refresh) {
+  try { OUT = await api("/api/outlook" + (refresh ? "?refresh=1" : "")); } catch (e) { OUT = { helper: "down" }; }
+  if (OUT.paired) OUT = { counts: {}, alerts: [], mail: [], open_by_sev: {}, open_by_family: {}, families: [], calendar: { events: [] }, unread: 0, ...OUT };
+  renderOutlook();
+  if (OUT.paired && !OUT.error) { checkAlerts(); checkMeetings(); if (!costPaired) { costPaired = true; costTries = 0; loadCost(true); } }
+}
+$("#otabs").addEventListener("click", e => { const b = e.target.closest("[data-otab]"); if (b) { oTab = b.dataset.otab; renderOutlook(); } });
+$("#obody").addEventListener("click", e => {
+  const b = e.target.closest("[data-afam]"); if (b) { aFam = b.dataset.afam; return renderOutlook(); }
+  const dd = e.target.closest("[data-adetail]"); if (dd) return openAlertDetail(OUT.alerts.find(g => g.sig === dd.dataset.adetail));
+  const j = e.target.closest("[data-jcreate]"); if (j) openJiraDialog(OUT.alerts.find(g => g.sig === j.dataset.jcreate));
+});
+
+// ---------------------------------------------------------------- Jira ticket from an alert
+const PRIO = { Critical: "Critical", High: "Major", Warning: "Significant", Info: "Minor", Resolved: "Minor" };
+let jdlgAlert = null;
+function alertTicketText(g) {
+  const sev = g.open ? g.worst : "Resolved";
+  const what = g.resource ? `${g.kind_label}${g.metric ? " " + g.metric : ""} on ${g.resource}` : `${g.kind_label}: ${g.subject}`;
+  const summary = `[${g.env_short}] ${what}`.slice(0, 250);
+  const lines = [
+    "Created from an alert email by Mission Control.", "",
+    `Environment: ${g.env}${g.region ? " · " + g.region : ""}${g.account || g.account_name ? " · account " + acctText(g) : ""}`,
+    `Category: ${g.family} · ${g.kind_label}`,
+    g.resource ? `Resource: ${g.resource}` : "",
+    g.metric ? `Metric: ${g.metric}` : "",
+    `Severity: ${sev} (worst seen: ${g.worst})`,
+    `Occurrences: ${g.count} · first ${new Date(g.first).toLocaleString()} · last ${new Date(g.last).toLocaleString()}`,
+    `Sender: ${g.latest.from_name || ""} ${g.latest.from ? "<" + g.latest.from + ">" : ""}`.trim(), "",
+    `Latest alert subject: ${g.latest.subject}`,
+    g.latest.preview ? `Alert text (preview): ${g.latest.preview}` : "", "",
+    "Suggested first steps:", ...g.steps.map(s => "- " + s),
+    g.related?.length ? `\nRelated open tickets: ${g.related.join(", ")}` : "",
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
+  return { summary, description: lines.join("\n"), priority: PRIO[sev] || "Minor",
+           labels: [g.env.toLowerCase(), g.family.toLowerCase().replace(/[^a-z0-9]+/g, "-")] };
+}
+function openJiraDialog(g) {
+  if (!g) return;
+  jdlgAlert = g;
+  const t = alertTicketText(g);
+  $("#jdProj").textContent = OUT.jira_project || "IN";
+  $("#jdSum").value = t.summary; $("#jdDesc").value = t.description; $("#jdPrio").value = t.priority;
+  $("#jdLabels").textContent = ["mission-control", "alert", ...t.labels].join(", ");
+  $("#jdRel").innerHTML = `<span class="mut">Checking ${esc(OUT.jira_project || "IN")} for similar tickets...</span>`;
+  $("#jdMsg").textContent = "";
+  $("#jdCreate").disabled = false; $("#jdCreate").textContent = "Create ticket";
+  $("#jdlg").showModal();
+  loadSimilar(g);
+}
+
+
+async function fetchSimilar(g) {
+  try {
+    return await fetch("/api/jira/similar", { method: "POST", headers: H, body: JSON.stringify(
+      { ids: g.ids && g.ids.length ? g.ids : (g.resource ? [g.resource] : []), kind: g.kind_label || "", env: g.env_short || "" }) }).then(x => x.json());
+  } catch (e) { return { error: String(e) }; }
+}
+// Tickets about THIS alert first; same-type tickets for other servers are kept apart and collapsed.
+function simSection(r, g, proj) {
+  const ts = r.tickets || [], oth = r.others || [], names = (r.searched || []).map(x => `<code>${esc(x)}</code>`).join(", ");
+  const openSame = ts.filter(t => t.open);
+  let out = "";
+  if (!(r.searched || []).length) out += `<div class="mut">This alert does not name a server, instance or alarm, so earlier tickets can't be matched to it exactly.</div>`;
+  else if (!ts.length) out += `<div class="mut">No ${esc(proj)} ticket mentions ${names} in the last year.</div>`;
+  else out += `<b>${openSame.length ? `${openSame.length} open ticket(s) already mention ${names}. Consider updating one instead of creating a new one.` : `Earlier tickets that mention ${names}:`}</b>${simTable(ts)}`;
+  if (oth.length) out += `<details style="margin-top:6px"><summary class="mut">${oth.length} other ${esc(proj)} ticket(s) of the same type, about different servers</summary>${simTable(oth)}</details>`;
+  return { html: out, openSame: openSame.length };
+}
+function simTable(ts) {
+  return `<table class="simt"><tr><th>Ticket</th><th>Summary</th><th>Status</th><th>Assignee</th><th>Priority</th><th>Created</th><th>Updated / resolved</th><th>Why it is listed</th></tr>
+    ${ts.map(t => `<tr class="${t.open ? "" : "mut"}"><td><a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.key)} ↗</a></td>
+      <td>${esc(t.summary)}</td><td><span class="chip">${esc(t.status)}</span></td><td>${esc(t.assignee)}</td><td>${esc(t.priority)}</td>
+      <td>${esc(t.created)}</td><td>${esc(t.resolved || t.updated)}</td><td>${esc(t.why)}</td></tr>`).join("")}</table>`;
+}
+let adAlert = null;
+function openAlertDetail(g) {
+  if (!g) return;
+  adAlert = g;
+  const sev = g.open ? g.worst : "Resolved", acct = (g.account || g.account_name) ? acctText(g) : "not found in the email or its sender";
+  const made = OUT.alert_tickets?.[g.sig], proj = OUT.jira_project || "IN";
+  const fact = (l, v) => v ? `<div><span>${l}</span>${esc(v)}</div>` : "";
+  $("#abody").innerHTML = `
+    <h3><span class="sev ${sev}">${sev}</span> <span class="envp" style="--ec:${ENVC[g.env]}">${esc(g.env_short)}</span> ${esc(g.kind_label)}${g.resource ? " on <code>" + esc(g.resource) + "</code>" : ""}${g.metric ? " · " + esc(g.metric) : ""}</h3>
+    <div class="mut" style="font-size:12px">${g.open ? "Still open: the latest email has not been followed by an all-clear." : "Resolved: the latest email says it is back to normal."}</div>
+    <div class="abox" style="margin-top:10px;border-left:4px solid ${SEVC[sev]}"><b>What is wrong</b>\n${esc(g.plain_problem)}\n\n<b>What to do</b>\n${esc(g.plain_fix)}</div>
+    <h4>About this alert</h4>
+    <div class="agrid">${fact("Environment", g.env)}${fact("AWS account", acct)}${fact("Region", g.region)}${fact("Resource", g.resource)}${fact("Metric", g.metric)}
+      ${fact("Category", g.family)}${fact("Worst severity seen", g.worst)}${fact("Times it fired", String(g.count))}
+      ${fact("First seen", new Date(g.first).toLocaleString())}${fact("Latest", new Date(g.last).toLocaleString())}${fact("Sent by", g.latest.from_name || g.latest.from)}${fact("Sender address", g.latest.from_name && g.latest.from ? g.latest.from : "")}</div>
+    <h4>Latest email</h4>
+    <div class="abox"><b>${esc(g.latest.subject)}</b>${g.latest.preview ? "\n" + esc(g.latest.preview) : ""}</div>
+    <div style="margin-top:6px">${outLink(g.latest.link, "Open this email in Outlook ↗", "Open in Outlook on the web")}</div>
+    ${g.items?.length ? `<h4>Email history for this alert (${g.items.length}${g.count > g.items.length ? " of " + g.count : ""})</h4><div class="ahist">${g.items.map(i =>
+      `<div><span class="mut" style="min-width:110px">${fmtWhen(i.received)}</span><span class="sev ${i.severity}">${esc(i.severity)}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(i.subject)}">${esc(i.subject)}</span>${outLink(i.link, "Open ↗", "Open in Outlook on the web")}</div>`).join("")}</div>` : ""}
+    <h4>What to check first</h4>
+    <ol style="margin:0 0 0 18px;font-size:12.5px">${g.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+    <div class="mut" style="font-size:11px">General tips based on the alert text. Check your own runbook first.</div>
+    <h4>Jira tickets for this alert</h4>
+    ${made ? `<div>Ticket already created from this alert: ${tChips([made])}</div>` : ""}
+    ${g.related?.length ? `<div>Your open tickets that mention it: ${tChips(g.related)}</div>` : ""}
+    <div id="adSim" class="mut" style="font-size:12px;margin-top:6px">Looking for earlier ${esc(proj)} tickets about this exact alert...</div>
+    <div class="arow">
+      ${made ? "" : OUT.jira_ready ? `<button type="button" id="adCreate">Create Jira ticket in ${esc(proj)}, assigned to me</button>` : `<span class="mut">Jira is not connected, so a ticket can't be created. Add your Jira token in Settings.</span>`}
+      <button type="button" id="adClose">Close</button></div>`;
+  $("#adClose").onclick = () => $("#adlg").close();
+  if ($("#adCreate")) $("#adCreate").onclick = () => { $("#adlg").close(); openJiraDialog(g); };
+  if (!$("#adlg").open) $("#adlg").showModal();
+  fetchSimilar(g).then(r => {
+    if (adAlert !== g || !$("#adSim")) return;
+    if (!r.ok) { $("#adSim").textContent = "Could not look up earlier tickets: " + (r.error || "error"); return; }
+    const s = simSection(r, g, proj);
+    $("#adSim").className = ""; $("#adSim").innerHTML = s.html;
+    if (s.openSame && $("#adCreate")) $("#adCreate").textContent = "Create a new ticket anyway";
+  });
+}
+$("#adlg").addEventListener("click", e => { if (e.target.id === "adlg") $("#adlg").close(); });
+async function loadSimilar(g) {
+  const r = await fetchSimilar(g);
+  if (jdlgAlert !== g) return;
+  if (!r.ok) { $("#jdRel").innerHTML = `<span class="mut">Could not check for similar tickets: ${esc(r.error || "error")}</span>`; return; }
+  const s = simSection(r, g, OUT.jira_project || "IN");
+  if (s.openSame) $("#jdCreate").textContent = "Create anyway";
+  $("#jdRel").innerHTML = s.html;
+}
+async function createJiraFromAlert() {
+  const g = jdlgAlert, t = alertTicketText(g);
+  $("#jdCreate").disabled = true; $("#jdMsg").textContent = "Creating...";
+  const r = await fetch("/api/jira/from-alert", { method: "POST", headers: H, body: JSON.stringify({
+    sig: g.sig, summary: $("#jdSum").value, description: $("#jdDesc").value, priority: $("#jdPrio").value, labels: t.labels }) }).then(x => x.json());
+  if (!r.ok) { $("#jdMsg").textContent = r.error || "Failed"; $("#jdCreate").disabled = false; return; }
+  OUT.alert_tickets = { ...(OUT.alert_tickets || {}), [g.sig]: r.key };
+  $("#jdlg").close(); renderOutlook();
+  say(`Created ${r.key}, assigned to you${r.note ? " (" + r.note + ")" : ""}`);
+  window.open(r.url, "_blank", "noopener,noreferrer");
+  loadJira(true);
+}
+$("#jdCreate").onclick = createJiraFromAlert;
+$("#obody").addEventListener("change", e => {
+  if (e.target.id === "aopen") { aOpenOnly = e.target.checked; renderOutlook(); }
+  if (e.target.id === "aenvsel") { aEnv = e.target.value; renderOutlook(); }
+});
+$("#obody").addEventListener("toggle", e => { const d = e.target; if (d.dataset?.aid) d.open ? aOpenIds.add(d.dataset.aid) : aOpenIds.delete(d.dataset.aid); }, true);
+$("#orefresh").onclick = () => loadOutlook(true);
+// Live refresh: every 10 s ask whether Outlook has new/changed mail or calendar items (a cheap
+// check against the helper); reload the panels only when something changed.
+let oVer = null;
+async function pollOutlook() {
+  if (!OUT?.paired) return;
+  try {
+    const r = await api("/api/outlook/version");
+    if (r.paired === false) return loadOutlook(false);
+    if (oVer !== null && r.v !== oVer) { await loadOutlook(false); flashLive(); feed("outlook delta synced"); }
+    oVer = r.v;
+    $("#olive").textContent = r.refreshing ? "● Live · syncing calendar" : `● Live · checked ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+  } catch (e) { $("#olive").textContent = "○ Live check failed"; }
+}
+function flashLive() { const el = $("#olive"); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1500); }
+setInterval(pollOutlook, 10000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pollOutlook(); });
+
+
+// ---------------------------------------------------------------- certificate expiry
+let CERTS = null;
+const CERT_WORD = { Expired: "Expired", Critical: "Expires very soon", Warning: "Expires soon", OK: "Healthy", Unreachable: "Can't connect" };
+const CERT_COL = { Expired: "#ff3b5c", Critical: "#ff3b5c", Warning: "#ffb020", Unreachable: "#8a94a6", OK: "#3ddc84" };
+async function loadCerts(refresh) {
+  const b = $("#cbodyc");
+  try {
+    const d = await api("/api/certs" + (refresh ? "?refresh=1" : ""));
+    const bad = d.rows.filter(r => ["Expired", "Critical", "Warning"].includes(r.status)).length;
+    $("#ccountc").textContent = `(${d.rows.length} sites · ${bad ? bad + " need attention" : "all healthy"})`;
+    $("#cchecked").textContent = "checked at " + new Date(d.checked * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    CERTS = d;
+    b.innerHTML = d.rows.map(r => {
+      const c = CERT_COL[r.status] || "#8a94a6";
+      const when = r.days == null ? esc(r.error || "no certificate") : r.days < 0 ? `expired ${-r.days} days ago` : `${r.days} days left`;
+      const pct = r.days == null ? 0 : Math.max(4, Math.min(100, r.days < 0 ? 100 : 100 - r.days / 90 * 100));
+      return `<div class="crt" style="--c:${c}"><div class="l1"><span class="st">${esc(CERT_WORD[r.status] || r.status)}</span><b>${esc(r.host)}</b><span class="dl">${when}</span></div>
+        <div class="bar2"><i style="width:${pct}%"></i></div>
+        <div class="meta">${r.expires ? esc(r.expires) + " · " : ""}${esc(r.issuer || "")}${r.sans && r.sans.length ? " · " + esc(r.sans.slice(0, 3).join(", ")) : ""}</div></div>`;
+    }).join("") || `<div class="pad mut">No hosts configured. Add them under Settings.</div>`;
+    updateDeck();
+  } catch (e) { b.innerHTML = `<div class="pad bad">Certificate check failed: ${esc(e.message || e)}</div>`; }
+}
+$("#crefresh").onclick = () => loadCerts(true);
+setInterval(() => { if (!document.hidden) loadCerts(false); }, 3600000);
+
+
+// ---------------------------------------------------------------- Kiro usage
+function kiroPeers(p) {
+  if (!p) return "";
+  const me = p.me, best = p.best, rows = [...p.top];
+  if (!rows.some(r => r.who === me.who)) rows.push(me);
+  const mx = Math.max(...rows.map(r => r.cpm), .01);
+  const board = rows.map((r, i) => { const you = r.who === me.who;
+    return `<div class="krow" style="${you ? "color:#1be7ff;font-weight:700" : ""}"><span>${you ? "▶ YOU" : "#" + (i + 1) + " " + esc(r.who)}</span><span>${r.cpm.toFixed(2)} credits each · ${r.messages.toLocaleString()} messages</span></div><div class="kbar"><i style="--c:${you ? "#ff2bd6" : "#1be7ff"};width:${r.cpm / mx * 100}%"></i></div>`; }).join("");
+  const cmp = (l, a, b, lowerBetter) => { const win = lowerBetter ? a <= b : a >= b; return `<tr><td>${l}</td><td style="color:${win ? "#3ddc84" : "#ffb020"}">${a}</td><td>${b}</td></tr>`; };
+  const mm = x => x.models.slice(0, 2).map(m => `${esc(m.model)} ${m.share}%`).join(", ");
+  const cl = x => esc(x.clients.join(", ").replace(/KIRO_/g, ""));
+  return `<div class="kcols" style="border-top:1px solid #1b3350;padding-top:12px"><div><h4>How you compare with the team</h4>
+      <div class="kk" style="padding:0 0 8px;grid-template-columns:1fr 1fr">
+        <div style="--c:#ff2bd6"><i>Value for credits</i><b>#${p.rank_efficiency || "-"} <small>of ${p.pool}</small></b><span>${p.percentile != null ? "you spend less per message than " + p.percentile + "% of active users" : "not enough activity to rank"}</span></div>
+        <div style="--c:#1be7ff"><i>Total credits used</i><b>#${p.rank_spend || "-"}</b><span>#1 uses the most</span></div></div>
+      <h4>Cost per message (shorter bar is better)</h4>${board}
+      <div class="mut" style="font-size:11px">Only people who used Kiro a fair amount this month (300+ messages, 5+ days) are counted.</div></div>
+    <div><h4>You and ${esc(best.who)}, who gets the most from each credit</h4>
+      <table style="width:100%;font-size:12px"><tr><th></th><th>You</th><th>${esc(best.who)}</th></tr>
+      ${cmp("Cost per message", me.cpm, best.cpm, true)}${cmp("Messages per chat", me.msgs_per_conv, best.msgs_per_conv, false)}
+      ${cmp("File edits per 100 messages", me.edits_per_100, best.edits_per_100, false)}${cmp("Actions Kiro takes per message", me.tools_per_msg, best.tools_per_msg, false)}
+      <tr><td>Days used</td><td>${me.active_days}</td><td>${best.active_days}</td></tr>
+      <tr><td>Main models</td><td>${mm(me)}</td><td>${mm(best)}</td></tr>
+      <tr><td>Used in</td><td>${cl(me)}</td><td>${cl(best)}</td></tr></table></div>
+    <div><h4>What you could try</h4>${p.tips.map(t => `<div class="sg" style="--c:#ff2bd6">${esc(t)}</div>`).join("")}</div></div>`;
+}
+async function loadKiro() {
+  const b = $("#kbody");
+  try {
+    const d = await api("/api/kiro");
+    if (d.missing) { b.innerHTML = `<div class="pad mut">No usage numbers yet. To load them, run <code>python3 kiro_usage_sync.py --profile dev</code> in the repo-hub folder on your Mac. It uses your AWS login, so it can't run inside the container.</div>`; return; }
+    const pct = d.limit ? d.month_credits / d.limit * 100 : 0, proj = d.limit ? d.projected / d.limit * 100 : 0;
+    const col = pct > 90 ? "#ff3b5c" : proj > 90 ? "#ffb020" : "#3ddc84";
+    $("#kmeta").textContent = `(${d.user} · ${d.month})`;
+    $("#kgen").textContent = "updated " + new Date(d.generated).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    const tile = (l, v, s, c) => `<div style="--c:${c || "#1be7ff"}"><i>${l}</i><b>${v}</b><span>${s || ""}</span></div>`;
+    const cmp = d.team_median_cpm ? (d.credits_per_message <= d.team_median_cpm ? "#3ddc84" : "#ffb020") : "#1be7ff";
+    const maxC = Math.max(1, ...d.models.map(m => m.credits)), maxD = Math.max(1, ...d.daily.map(x => x.credits));
+    b.innerHTML = `<div class="kk">
+      ${tile("Used so far", d.month_credits.toLocaleString(), `${pct.toFixed(0)}% of your ${d.limit.toLocaleString()} credits`, col)}
+      ${tile("Expected by month end", d.projected.toLocaleString(), proj > 100 ? "you may run over" : `about ${proj.toFixed(0)}% of your credits`, proj > 90 ? "#ffb020" : "#3ddc84")}
+      ${tile("Messages sent", d.month_messages.toLocaleString(), `across ${d.active_days} days`)}
+      ${tile("Cost per message", d.credits_per_message.toFixed(2) + " credits", `the typical teammate pays ${d.team_median_cpm.toFixed(2)}`, cmp)}
+      ${tile("Chat length", d.msgs_per_conversation + " messages", `average over ${d.conversations} chats`)}
+      ${tile("Extra charges", d.overage ? d.overage.toLocaleString() + " credits" : "None", d.overage ? "billed on top of your plan" : "you are within your plan", d.overage ? "#ff3b5c" : "#3ddc84")}</div>
+      <div class="kbar" style="margin:0 12px 10px"><i style="--c:${col};width:${Math.min(100, pct)}%"></i></div>
+      <div class="kcols"><div><h4>Which AI models you use</h4>${d.models.map(m => `<div class="krow"><span>${esc(m.model)}</span><span>${m.credits.toLocaleString()} credits · ${m.messages.toLocaleString()} messages</span></div><div class="kbar"><i style="width:${m.credits / maxC * 100}%"></i></div>`).join("")}
+        <h4>Where you use Kiro</h4>${d.clients.map(c => `<div class="krow"><span>${esc(c.client)}</span><span>${c.credits.toLocaleString()} credits · ${c.messages.toLocaleString()} messages · ${c.messages ? (c.credits / c.messages).toFixed(2) : "-"} each</span></div>`).join("")}</div>
+        <div><h4>Credits per day, last ${d.daily.length} days</h4><div class="spark">${d.daily.map(x => `<i title="${x.date}: ${x.credits} credits, ${x.messages} msgs" style="height:${x.credits / maxD * 100}%"></i>`).join("")}</div>
+        <h4>What Kiro does most for you</h4>${d.tools.map(t => `<div class="krow"><span>${esc(t.tool)}</span><span>${t.calls.toLocaleString()}</span></div>`).join("")}</div>
+        <div><h4>Ways to get more for your credits</h4>${d.suggestions.map(s => `<div class="sg" style="--c:${{ high: "#ff3b5c", med: "#ffb020", low: "#1be7ff", ok: "#3ddc84" }[s.level]}"><b>${esc(s.title)}</b>${esc(s.action)}</div>`).join("")}</div></div>` + kiroPeers(d.peers);
+  } catch (e) { b.innerHTML = `<div class="pad bad">Could not load your Kiro usage: ${esc(e.message || e)}</div>`; }
+}
+loadCost(true); setInterval(() => { if (!document.hidden) loadCost(false); }, 1800000);
+loadKiro(); setInterval(() => { if (!document.hidden) loadKiro(); }, 600000);
+
+
+// ---------------------------------------------------------------- AWS cost tile (report email read from Outlook)
+var COSTD = null, costTries = 0, costPaired = false;
+async function loadCost(refresh) {
+  try { COSTD = await api("/api/costreport" + (refresh ? "?refresh=1" : "")); Cost.setNames(COSTD.names); } catch (e) { return; }
+  updateDeck();
+  if (COSTD.sync?.busy && costTries++ < 30) setTimeout(() => loadCost(false), 4000);
+}
+function costTile() {
+  const set = (v, sub, lvl) => { const k = $("#dk-cost"); k.querySelector("b").textContent = v; k.querySelector("span").textContent = sub; k.dataset.lvl = lvl || ""; };
+  const d = COSTD; if (!d) return;
+  let hd = null; try { hd = Cost.headline(d.report, d.previous); } catch (e) { console.warn("cost headline", e); }
+  if (!hd) { const st = d.sync?.state; set("-", st === "not paired" ? "connect Outlook" : st === "none" ? "no report email yet" : st === "error" ? "see Costs page" : d.sync?.busy ? "reading email..." : "no report yet", ""); return; }
+  const money = Cost.fmt(hd.total, hd.cur, true);
+  const move = hd.pct == null ? "no earlier figure" : Math.abs(hd.pct) < 3 ? "steady" : `${hd.pct > 0 ? "▲" : "▼"} ${Math.abs(hd.pct).toFixed(0)}%${hd.topUp && hd.pct > 0 ? " · " + hd.topUp.label + " up most" : ""}`;
+  set(money, hd.ageDays > 10 ? `report is ${hd.ageDays} days old` : move, hd.level);
+}
+
+// ---------------------------------------------------------------- status deck
+function updateDeck() {
+  const set = (id, v, sub, cls) => { const k = $("#" + id); k.querySelector("b").textContent = v; if (sub != null) k.querySelector("span").textContent = sub; k.dataset.lvl = cls || ""; };
+  const al = (OUT && OUT.alerts) || [];
+  const prod = al.filter(g => g.open && g.env === "Production").length, crit = al.filter(g => g.open && g.worst === "Critical").length;
+  if (OUT && OUT.paired !== false && OUT.alerts) { set("dk-prod", prod, null, prod ? "bad" : "ok"); set("dk-crit", crit, null, crit ? "bad" : "ok"); }
+  else { set("dk-prod", "-", "connect Outlook first", ""); set("dk-crit", "-", null, ""); }
+  if (CERTS) { const n = CERTS.rows.filter(r => ["Expired", "Critical", "Warning"].includes(r.status)).length;
+    const worst = CERTS.rows.find(r => r.days != null);
+    set("dk-cert", n, n && worst ? `soonest: ${worst.host} (${worst.days < 0 ? "expired" : worst.days + "d"})` : "need attention", CERTS.rows.some(r => ["Expired", "Critical"].includes(r.status)) ? "bad" : n ? "warn" : "ok"); }
+  const nowT = Date.now(), nx = ((OUT && OUT.calendar && OUT.calendar.events) || []).filter(e => !e.cancelled && !e.all_day && new Date(e.end || e.start) > nowT).sort((a, b) => new Date(a.start) - new Date(b.start))[0];
+  if (nx) { const m = Math.round((new Date(nx.start) - nowT) / 60000);
+    set("dk-next", m <= 0 ? "NOW" : m < 60 ? `${m} min` : fmtT(nx.start), CALHIDE ? "meeting details hidden" : (nx.subject || "").slice(0, 34), m <= 5 ? "warn" : ""); }
+  else set("dk-next", "-", "nothing coming up", "");
+  costTile();
+  if (JIRA && JIRA.tickets) set("dk-jira", JIRA.tickets.length, null, ""); 
+  const sv = [...document.querySelectorAll("#stats .stat b")].map(x => +x.textContent);
+  if (sv.length > 1) set("dk-repo", sv[1], null, sv[1] ? "warn" : "ok");
+}
+document.getElementById("deck").addEventListener("click", ev => {
+  const k = ev.target.closest(".kpi"); if (!k) return;
+  if (k.dataset.go === "prod") { oTab = "Alert"; aEnv = "Production"; aOpenOnly = true; renderOutlook(); }
+  if (k.dataset.go === "crit") { oTab = "Alert"; aEnv = "All"; aOpenOnly = true; renderOutlook(); }
+});
+setInterval(updateDeck, 2000);
+
+// ---------------------------------------------------------------- Jira
+function repoChip(key, ticket, kind, extra) {
+  const r = JIRA.repos[key]; if (!r) return "";
+  const c = catColor(r.group);
+  if (kind === "linked")
+    return `<span class="chip" style="--c:${c}" title="${esc(r.group)}/${esc(r.name)}">${esc(r.name)}<button data-junlink="${esc(ticket)}" data-repo="${esc(key)}" title="Unlink">×</button></span>`;
+  return `<span class="chip sugg" style="--c:${c}" data-jlink="${esc(ticket)}" data-repo="${esc(key)}" title="Link. Why: ${esc(extra.why.join("; "))}">${extra.strong ? "★ " : "+ "}${esc(r.name)} <span class="mut">${extra.score}</span></span>`;
+}
+function renderJira() {
+  const b = $("#jbody");
+  if (!JIRA) return;
+  if (!JIRA.configured) { b.innerHTML = `<div class="jt mut" style="display:block">Jira is not set up. Add your site, email and API token under <a href="/settings">Settings</a>.</div>`; $("#jcount").textContent = ""; return; }
+  if (JIRA.error) { b.innerHTML = `<div class="jt bad" style="display:block">${esc(JIRA.error)}</div>`; return; }
+  let ts = JIRA.tickets;
+  if ($("#junlinked").checked) ts = ts.filter(t => !t.linked.length);
+  const linked = JIRA.tickets.filter(t => t.linked.length).length;
+  $("#jcount").textContent = `(${JIRA.tickets.length} open · ${linked} linked)`;
+  $("#repolist").innerHTML = Object.entries(JIRA.repos).map(([k, r]) => `<option value="${esc(r.group)}/${esc(r.name)}">${esc(k)}</option>`).join("");
+  b.innerHTML = ts.map(t => `<div class="jt">
+      <div><div class="k one"><a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.key)}</a> <span class="sum" title="${esc(t.summary)}">${esc(t.summary)}</span></div>
+        <div class="meta">${esc(t.status)} · ${esc(t.priority)} · ${esc(t.type)} · updated ${esc(t.updated)}
+          <button class="rebtn" data-jre="${esc(t.key)}" title="Hand this ticket to someone else and tell the team on Teams">Reassign…</button></div></div>
+      <div>${t.linked.length ? `<span class="lbl">Linked</span>${t.linked.map(k => repoChip(k, t.key, "linked")).join("")}` : ""}
+        ${t.suggestions.length ? `<span class="lbl">Suggested</span>${t.suggestions.map(s => repoChip(s.repo, t.key, "sugg", s)).join("")}` : (t.linked.length ? "" : `<span class="lbl">No close match</span>`)}
+        <input list="repolist" placeholder="+ link another repo (group/name)" data-jadd="${esc(t.key)}"></div>
+    </div>`).join("") || `<div class="jt mut" style="display:block">No tickets.</div>`;
+}
+async function loadJira(refresh) {
+  JIRA = await api("/api/jira" + (refresh ? "?refresh=1" : ""));
+  renderJira(); render();
+}
+async function jiraLink(ticket, repo, action) {
+  const d = await fetch("/api/jira/link", { method: "POST", headers: H, body: JSON.stringify({ ticket, repo, action }) }).then(x => x.json());
+  if (!d.ok) return say(d.error || "link failed");
+  const t = JIRA.tickets.find(x => x.key === ticket);
+  if (action === "remove") {
+    const from = repos.find(r => r.key === repo); if (from) from.jira = (from.jira || []).filter(k => k !== ticket);
+  } else {
+    t.suggestions = t.suggestions.filter(s => s.repo !== repo);
+    const to = repos.find(r => r.key === repo); if (to) to.jira = [...new Set([...(to.jira || []), ticket])].sort();
+  }
+  t.linked = d.linked; renderJira(); render();
+  say(`${ticket} ${action === "remove" ? "unlinked from" : "linked to"} ${JIRA.repos[repo]?.name || repo}`);
+}
+$("#jbody").addEventListener("click", e => {
+  const a = e.target.closest("[data-jlink]"); if (a) return jiraLink(a.dataset.jlink, a.dataset.repo, "add");
+  const u = e.target.closest("[data-junlink]"); if (u) return jiraLink(u.dataset.junlink, u.dataset.repo, "remove");
+});
+$("#jbody").addEventListener("change", e => {
+  const i = e.target.closest("[data-jadd]"); if (!i) return;
+  const v = i.value.trim(); const hit = Object.entries(JIRA.repos).find(([k, r]) => `${r.group}/${r.name}` === v || k === v);
+  if (!hit) return say("Pick a repo from the list");
+  i.value = ""; jiraLink(i.dataset.jadd, hit[0], "add");
+});
+$("#jhead").addEventListener("click", e => {
+  if (e.target.closest("button,label,input")) return;
+  jOpen = !jOpen; $("#jbody").style.display = jOpen ? "" : "none"; $("#jcaret").textContent = jOpen ? "▾" : "▸";
+});
+$("#junlinked").onchange = renderJira;
+$("#jrefresh").onclick = () => loadJira(true);
+
+// ---- Reassign a ticket to a teammate, with a friendly Teams message ----
+const RD = { key: "", users: [], user: null, teams: false, msgEdited: false, q: 0, d: 0 };
+const rdPost = (path, body) => api(path, { method: "POST", body: JSON.stringify(body) });
+function rdDraw() {
+  const u = RD.user;
+  $("#rdPick").innerHTML = u ? `Handing it to <b>${esc(u.name)}</b>` : "Nobody picked yet.";
+  $("#rdGo").disabled = !u;
+  $("#rdEmailL").style.display = u && $("#rdNotify").checked ? "" : "none";
+  $("#rdMsgL").style.display = $("#rdNotify").checked ? "" : "none";
+  $("#rdList").innerHTML = RD.users.map((x, i) => `<button type="button" data-rdi="${i}" class="${u && u.id === x.id ? "on" : ""}">${esc(x.name)}${x.email ? `<small>${esc(x.email)}</small>` : ""}</button>`).join("") || `<div class="mut pad">Nobody found. Try another name.</div>`;
+}
+async function rdSearch(q) {
+  const d = await api(`/api/jira/assignees?key=${encodeURIComponent(RD.key)}&q=${encodeURIComponent(q)}`);
+  if (d.error) { $("#rdList").innerHTML = `<div class="pad rdbad">${esc(d.error)}</div>`; return d; }
+  RD.users = d.users; RD.teams = d.teams; rdDraw(); return d;
+}
+async function rdDraft() {
+  if (!RD.user || RD.msgEdited) return;
+  const d = await rdPost("/api/jira/reassign/draft", { key: RD.key, name: RD.user.name, note: $("#rdNote").value });
+  if (d.message && !RD.msgEdited) $("#rdMsg").value = d.message;
+}
+async function openReassign(key) {
+  const t = JIRA.tickets.find(x => x.key === key); if (!t) return;
+  Object.assign(RD, { key, users: [], user: null, msgEdited: false });
+  $("#rdKey").textContent = key; $("#rdSum").textContent = t.summary; $("#rdQ").value = ""; $("#rdNote").value = ""; $("#rdMsg").value = ""; $("#rdEmail").value = "";
+  $("#rdOut").textContent = ""; $("#rdOut").className = "mut"; $("#rdRetry").style.display = "none"; $("#rdGo").style.display = ""; $("#rdGo").textContent = "Reassign";
+  $("#rdList").innerHTML = `<div class="mut pad">Loading people from Jira...</div>`; $("#rdRecent").innerHTML = "";
+  $("#rdlg").showModal(); rdDraw();
+  const d = await rdSearch("");
+  if (d.error) return;
+  $("#rdNotify").checked = d.teams; $("#rdNotify").disabled = !d.teams;
+  $("#rdNotifyT").innerHTML = d.teams ? "Tell the Teams group" : `Tell the Teams group <span class="mut">(not set up yet, add the webhook in <a href="/settings">Settings</a>)</span>`;
+  RD.recent = d.recent || [];
+  $("#rdRecent").innerHTML = RD.recent.map((r, i) => `<button type="button" class="chip sugg" data-rdr="${i}">${esc(r.name)}</button>`).join("");
+  rdDraw();
+}
+function rdPick(u) {
+  RD.user = u; RD.msgEdited = false; $("#rdEmail").value = u.email || "";
+  rdDraw(); rdDraft();
+}
+async function rdSend(resend) {
+  const u = RD.user; if (!u) return;
+  const out = $("#rdOut"); out.className = "mut"; out.textContent = resend ? "Posting to Teams..." : "Reassigning...";
+  $("#rdGo").disabled = true; $("#rdRetry").disabled = true;
+  const notify = $("#rdNotify").checked;
+  const d = await rdPost("/api/jira/reassign", { key: RD.key, id: u.id, name: u.name, email: $("#rdEmail").value.trim(), note: $("#rdNote").value,
+    message: $("#rdMsg").value, notify, resend: !!resend });
+  $("#rdRetry").disabled = false;
+  if (d.error) { out.className = "rdbad"; out.textContent = d.error; $("#rdGo").disabled = false; return; }
+  const parts = [d.jira, d.teams && (d.teams.sent ? "✓ " + d.teams.message : "Teams: " + d.teams.message)].filter(Boolean);
+  const teamsFailed = notify && d.teams && !d.teams.sent;
+  out.className = teamsFailed ? "rdbad" : "rdok"; out.textContent = parts.join("  ");
+  if (!resend) { JIRA.tickets = JIRA.tickets.filter(t => t.key !== RD.key); renderJira(); render(); say(`${RD.key} reassigned to ${u.name}`); }
+  $("#rdGo").style.display = "none"; $("#rdRetry").style.display = teamsFailed ? "" : "none";
+  if (!teamsFailed) setTimeout(() => { if ($("#rdlg").open && $("#rdOut").className === "rdok") $("#rdlg").close(); }, 2500);
+}
+$("#jbody").addEventListener("click", e => { const b = e.target.closest("[data-jre]"); if (b) openReassign(b.dataset.jre); });
+$("#rdQ").addEventListener("input", () => { clearTimeout(RD.q); RD.q = setTimeout(() => rdSearch($("#rdQ").value.trim()), 250); });
+$("#rdList").addEventListener("click", e => { const b = e.target.closest("[data-rdi]"); if (b) rdPick(RD.users[+b.dataset.rdi]); });
+$("#rdRecent").addEventListener("click", e => { const b = e.target.closest("[data-rdr]"); if (b) rdPick(RD.recent[+b.dataset.rdr]); });
+$("#rdNote").addEventListener("input", () => { clearTimeout(RD.d); RD.d = setTimeout(rdDraft, 400); });
+$("#rdMsg").addEventListener("input", () => { RD.msgEdited = true; });
+$("#rdNotify").onchange = rdDraw;
+$("#rdGo").onclick = () => rdSend(false);
+$("#rdRetry").onclick = () => rdSend(true);
+
+function greet() {
+  const d = new Date(), h = d.getHours();
+  const part = h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  $("#greet").textContent = `${part}${CFG.owner_name ? ", " + CFG.owner_name : ""} · ${d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}`;
+}
+greet(); setInterval(greet, 60000);
+
+// ---------------------------------------------------------------- agent feed, sounds, pop-ups
+const FEED = [];
+function feed(text, kind) {
+  const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  FEED.unshift({ t, text, kind }); FEED.length = Math.min(FEED.length, 8);
+  $("#feed").innerHTML = `<span class="fl">RECENT ACTIVITY ▸</span>` + FEED.map(f => `<span class="fi ${f.kind || ""}">[${f.t}] <b>${esc(f.text)}</b></span>`).join("") + `<span class="cur"></span>`;
+}
+const SND = { on: localStorage.getItem("mc.sound") === "1", ctx: null };
+function audio() {
+  if (!SND.ctx) { try { SND.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+  if (SND.ctx.state === "suspended") SND.ctx.resume();
+  return SND.ctx;
+}
+// Synthesised tones (no sound files): [freq Hz, start s, length s, wave, end freq]
+function tones(seq, vol = 0.18) {
+  const c = audio(); if (!c || !SND.on) return;
+  const t0 = c.currentTime + 0.02, out = c.createGain(); out.gain.value = vol; out.connect(c.destination);
+  for (const [f, at, len, type = "sine", f2] of seq) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0 + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + at + len);
+    g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(1, t0 + at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+    o.connect(g); g.connect(out); o.start(t0 + at); o.stop(t0 + at + len + 0.05);
+  }
+}
+const SOUNDS = {
+  prod: () => tones([[880, 0, .18, "square", 660], [880, .22, .18, "square", 660], [880, .44, .18, "square", 660], [1320, .7, .5, "sawtooth", 440]], 0.12),
+  meeting: () => tones([[523, 0, .25], [659, .14, .25], [784, .28, .25], [1047, .42, .6, "triangle"]], 0.22),
+  soon: () => tones([[784, 0, .2, "triangle"], [1047, .18, .35, "triangle"]], 0.16),
+  ok: () => tones([[660, 0, .1, "triangle"], [990, .09, .18, "triangle"]], 0.12),
+};
+function drawSnd() { const b = $("#sndbtn"); b.classList.toggle("on", SND.on); b.textContent = SND.on ? "🔊 Alerts on" : "🔇 Alerts off"; }
+$("#sndbtn").onclick = async () => {
+  SND.on = !SND.on; localStorage.setItem("mc.sound", SND.on ? "1" : "0"); drawSnd();
+  if (SND.on) {
+    audio(); SOUNDS.ok();
+    if ("Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch {} }
+    feed("audio + pop-up alerts armed");
+  } else feed("alerts muted");
+};
+drawSnd();
+// Browsers only allow sound after a click on the page; the first click anywhere unlocks it.
+document.addEventListener("pointerdown", () => { if (SND.on) audio(); }, { once: true });
+
+function popup({ kind, title, msg, color, actions = [], ttl = 15000, onClick }) {
+  const el = document.createElement("div");
+  el.className = "pop " + (kind === "alert" ? "alert" : ""); el.style.setProperty("--pc", color); el.setAttribute("role", "alert");
+  el.innerHTML = `<span class="x">✕</span><div class="ph"><i></i>${esc(kind === "alert" ? "New alert · Production" : kind === "soon" ? "Meeting in 5 minutes" : "Meeting starting now")}</div>
+    <div class="pt">${esc(title)}</div><div class="pm">${esc(msg)}</div>${actions.length ? `<div class="pa">${actions.join("")}</div>` : ""}`;
+  const close = () => { el.classList.add("out"); setTimeout(() => el.remove(), 320); };
+  el.addEventListener("click", e => { if (e.target.closest("a")) return; if (!e.target.closest(".x") && onClick) onClick(); close(); });
+  $("#pops").prepend(el);
+  while ($("#pops").children.length > 4) $("#pops").lastElementChild.remove();
+  if (ttl) setTimeout(close, ttl);
+  // Desktop notification when the tab is in the background
+  if (document.hidden && SND.on && "Notification" in window && Notification.permission === "granted") {
+    try { const n = new Notification(title, { body: msg, tag: kind + title, requireInteraction: kind === "alert" }); n.onclick = () => { window.focus(); onClick?.(); n.close(); }; } catch {}
+  }
+}
+
+// New or re-firing Production alerts (remembered across reloads so a reload doesn't re-alert)
+const SEEN = JSON.parse(localStorage.getItem("mc.seenAlerts") || "{}");
+let alertsPrimed = Object.keys(SEEN).length > 0;
+function checkAlerts() {
+  if (!OUT?.alerts) return;
+  const fresh = [];
+  for (const g of OUT.alerts) {
+    if (g.env !== "Production" || !g.open) continue;
+    if (SEEN[g.sig] === undefined || g.last > SEEN[g.sig]) fresh.push(g);
+    SEEN[g.sig] = g.last;
+  }
+  const cut = Date.now() - 14 * 864e5;
+  for (const k in SEEN) if (new Date(SEEN[k]).getTime() < cut) delete SEEN[k];
+  localStorage.setItem("mc.seenAlerts", JSON.stringify(SEEN));
+  if (!alertsPrimed) { alertsPrimed = true; feed(`alert watch online · ${OUT.alerts.filter(g => g.open).length} open`); return; }
+  if (!fresh.length) return;
+  SOUNDS.prod();
+  document.body.classList.add("redalert"); setTimeout(() => document.body.classList.remove("redalert"), 3000);
+  for (const g of fresh.slice(0, 3)) {
+    const acct = (g.account || g.account_name) ? acctText(g) : "account unknown";
+    const what = `${g.kind_label}${g.resource ? " on " + g.resource : ""}${g.metric ? " (" + g.metric + ")" : ""}`;
+    feed(`PROD ${g.worst}: ${what} · ${acct}`, "al");
+    popup({ kind: "alert", color: SEVC[g.worst] === "#ca8a04" ? "#ffb020" : "#ff3b5c", title: `${g.worst}: ${what}`,
+      msg: `Environment: ${g.env} · Account: ${acct}${g.region ? " · Region: " + g.region : ""}\nFrom ${g.latest.from_name || g.latest.from} · ${g.count === 1 ? "first time" : g.count + " times"} · latest ${fmtWhen(g.last)}`, ttl: 30000,
+      onClick: () => openAlertDetail(g) });
+  }
+}
+
+// Meeting reminders: 5 minutes before and at start
+const RANG = JSON.parse(localStorage.getItem("mc.rang") || "{}");
+function checkMeetings() {
+  const evs = OUT?.calendar?.events || [], now = Date.now();
+  for (const e of evs) {
+    if (e.cancelled || e.all_day) continue;
+    const s = new Date(e.start).getTime(), k = e.subject + "|" + e.start;
+    const ttl = CALHIDE ? "Meeting" : e.subject, loc = CALHIDE ? "" : (e.location ? " · " + e.location : "");
+    const join = e.join ? [`<a class="btn" href="${esc(e.join)}" target="_blank" rel="noopener noreferrer">Join</a>`] : [];
+    if (s - now <= 5 * 60e3 && s - now > 60e3 && !RANG[k + "|5"]) {
+      RANG[k + "|5"] = now; SOUNDS.soon(); feed(`T-5 min: ${ttl}`);
+      popup({ kind: "soon", color: "#ffb020", title: ttl, msg: `${fmtT(e.start)}${loc}`, actions: join, ttl: 60000 });
+    }
+    if (now >= s - 15e3 && now < s + 5 * 60e3 && !RANG[k + "|0"]) {
+      RANG[k + "|0"] = now; SOUNDS.meeting(); feed(`meeting live: ${ttl}`);
+      popup({ kind: "meeting", color: "#ff2bd6", title: ttl, msg: `Starting now · ${fmtT(e.start)}${loc}`, actions: join, ttl: 120000 });
+    }
+  }
+  for (const k in RANG) if (now - RANG[k] > 2 * 864e5) delete RANG[k];
+  localStorage.setItem("mc.rang", JSON.stringify(RANG));
+}
+setInterval(checkMeetings, 15000);
+$("#calhide").onclick = toggleCal; drawCalBtn();
+feed("mission control online");
+
+
+// Live world clocks. CST here is China Standard Time; Texas is US Central (CST/CDT, follows DST).
+const ZONES = [["IST", "Asia/Kolkata", "Kolkata", "#fbbf24"], ["UTC", "UTC", "Universal", "#e5e7eb"],
+               ["CST", "Asia/Shanghai", "China", "#f87171"], ["Texas", "America/Chicago", "US Central", "#60a5fa"]];
+const FMT = ZONES.map(([, tz]) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
+const DAY = ZONES.map(([, tz]) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }));
+const OFF = ZONES.map(([, tz]) => { try { return new Intl.DateTimeFormat("en-GB", { timeZone: tz, timeZoneName: "shortOffset" }); } catch { return null; } });
+$("#clocks").innerHTML = ZONES.map(([l, tz, city, c], i) => `<div class="clk${i === 0 ? " home" : ""}" style="--zc:${c}" title="${city} (${tz})">
+  <div class="zl"><i></i>${l}</div><div class="tm" id="clk${i}">--:--</div><div class="zd" id="clkd${i}">${city}</div></div>`).join("");
+function tick() {
+  const now = new Date();
+  ZONES.forEach(([, , city], i) => {
+    const [h, m, sec] = FMT[i].format(now).split(":");
+    $("#clk" + i).innerHTML = `${h}:${m}<small>:${sec}</small>`;
+    const off = OFF[i]?.formatToParts(now).find(p => p.type === "timeZoneName")?.value.replace("GMT", "UTC") || "";
+    $("#clkd" + i).textContent = `${DAY[i].format(now)}${i && off ? " · " + (off === "UTC" ? "±0" : off.replace("UTC", "")) : ""}`;
+  });
+}
+tick(); setInterval(tick, 1000);
+
+(async () => {
+  CFG = await api("/api/config");
+  $("#title").textContent = CFG.owner_name ? `${CFG.owner_name}'s Mission Control` : "Mission Control"; document.title = $("#title").textContent;
+  Object.assign(PRIO, CFG.jira_prio_map || {}); greet();
+  { const sel = $("#jdPrio"), have = [...sel.options].map(o => o.value);
+    Object.values(CFG.jira_prio_map || {}).forEach(v => { if (!have.includes(v)) { sel.add(new Option(v)); have.push(v); } }); }
+  await load();
+  loadOutlook(false);
+  loadJira(false);
+  loadCerts(false);
+  const c = CFG;
+  if (!c.gitea && !c.github) {
+    say("No Gitea token set, so open PR counts are unavailable. Add one under Settings. 'all PRs' links still work.");
+    return;
+  }
+  await pool(repos.filter(r => (r.host === "github.com" ? c.github : c.gitea) && r.host).map(r => r.id), "prs", 4);
+  say("Open PR counts loaded");
+})();
+</script>
+</body>
+</html>

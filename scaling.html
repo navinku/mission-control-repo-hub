@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mission Control · Scaling</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 0 auto; padding: 16px 24px 60px; max-width: 1240px; }
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 14px; }
+  .top h1 { margin: 0; font-size: 20px; } .top .sp { margin-left: auto; display: flex; gap: 8px; }
+  .meta, .sync { color: #9fb2c8; font-size: 12px; } .sync.bad { color: var(--red); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+  .kpis div { border-left: 3px solid var(--c, var(--cy)); background: #0b1626; padding: 8px 12px; }
+  .kpis i { display: block; font-style: normal; font-size: 12px; color: #9fb2c8; }
+  .kpis b { display: block; font-size: 26px; line-height: 1.2; } .kpis span { font-size: 12px; color: #9fb2c8; }
+  .plain { border-left: 4px solid var(--cy); background: #0b1626; padding: 10px 14px; margin: 0 0 14px; font-size: 14px; }
+  .plain ul { margin: 0; padding-left: 18px; } .plain li { margin: 3px 0; }
+  .sect { margin: 14px 0; } .sect .tbody { padding: 12px 14px; max-height: none; } .sect h3 { margin: 0; font-size: 14px; }
+  .two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; } @media (max-width: 980px) { .two { grid-template-columns: 1fr; } }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart text { font-family: var(--mono, ui-monospace, Menlo, monospace); fill: #bcd3e6; font-size: 11px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; margin-top: 6px; } .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; }
+  .tb { display: grid; grid-template-columns: minmax(120px, 42%) 1fr 36px; gap: 8px; align-items: center; padding: 4px 0; font-size: 13px; }
+  .tb .trk { height: 12px; background: #12233a; } .tb .trk i { display: block; height: 100%; background: linear-gradient(90deg, #1be7ff55, var(--cy)); } .tb b { text-align: right; font-family: var(--mono, ui-monospace, monospace); }
+  .filt { display: flex; gap: 6px; margin-left: auto; } .filt button.on { border-color: var(--cy) !important; background: #1be7ff22 !important; color: #fff !important; }
+  .cand { border: 1px solid var(--bd); border-left: 4px solid var(--c, var(--cy)); background: #0b1626; margin: 10px 0; padding: 10px 14px; }
+  .cand .h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cand .name { font-weight: 700; font-size: 15px; } .cand .sub { color: #9fb2c8; font-size: 12px; }
+  .cand .main { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; margin-top: 8px; } @media (max-width: 860px) { .cand .main { grid-template-columns: 1fr; } }
+  .cand .rec { font-size: 15px; font-weight: 600; margin: 2px 0 4px; } .cand ul { margin: 4px 0 0; padding-left: 18px; color: #cfe0ef; } .cand li { margin: 2px 0; }
+  .cand svg { width: 100%; height: 56px; display: block; }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: #9fb2c8; margin-top: 6px; } .facts b { color: #e6f1fb; }
+  .bdg { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; white-space: nowrap; }
+  .u3 { --c: var(--red); } .u2 { --c: var(--amb); } .u1 { --c: var(--cy); } .u0 { --c: #5b7089; }
+  .bdg.u3 { color: var(--red); border-color: #ff3b5c88; background: #ff3b5c18; } .bdg.u2 { color: var(--amb); border-color: #ffb02088; background: #ffb02014; }
+  .bdg.u1 { color: var(--cy); border-color: #1be7ff66; background: #1be7ff10; } .bdg.t { color: #e6f1fb; border-color: #ff2bd688; background: #ff2bd612; }
+  .bdg.up { color: var(--red); border-color: #ff3b5c88; } .bdg.down { color: var(--lime); border-color: #7dff6a88; } .bdg.flat { color: #9fb2c8; border-color: #9fb2c855; }
+  .env { font-size: 11px; padding: 0 6px; border-radius: 3px; border: 1px solid #9fb2c866; color: #cfe0ef; } .env.PROD { color: var(--red); border-color: #ff3b5c88; }
+  .note { font-size: 12px; color: #9fb2c8; margin-top: 14px; border-top: 1px solid var(--bd); padding-top: 8px; }
+  .empty { padding: 20px; text-align: center; color: #9fb2c8; }
+</style>
+</head>
+<body>
+<div class="fx-sweep" aria-hidden="true"></div>
+<div class="top"><h1>Mission Control · Scaling</h1><span class="meta" id="meta"></span>
+  <span class="sp"><a class="hset" href="/">&larr; Dashboard</a><button id="refresh" title="Read the alert emails again">Refresh</button></span></div>
+<div class="sync" id="sync"></div>
+<div id="out"><div class="tcard sect"><div class="tbody empty">Reading 30 days of alert emails from Outlook. This can take up to a minute.</div></div></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const H = { "X-Token": TOKEN, "Content-Type": "application/json" };
+const $ = s => document.querySelector(s);
+// ---- LOGIC ----
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const COLORS = { "Disk space": "#ffb020", "CPU": "#ff3b5c", "Memory": "#ff2bd6", "Database temp space": "#1be7ff", "Database log space": "#7c8cff",
+  "Database connections": "#3ddc84", "Cluster nodes": "#b388ff", "Pod memory": "#ff8a3d" };
+const URG = ["Fine", "Watch", "Plan it", "Act now"];
+const TREND = { rising: ["Getting worse", "up"], new: ["Started recently", "up"], falling: ["Easing", "down"], steady: ["Steady", "flat"], once: ["Happened once", "flat"] };
+const niceMax = v => { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+const dayLabel = iso => { const d = new Date(iso + "T00:00:00"); return d.toLocaleDateString([], { month: "short", day: "numeric" }); };
+
+function dailyChart(d) {
+  const W = 900, Ht = 230, L = 34, R = 8, T = 10, B = 28, n = d.day_labels.length;
+  const names = Object.keys(d.fleet_daily), tot = d.day_labels.map((_, i) => names.reduce((s, k) => s + d.fleet_daily[k][i], 0));
+  const mx = niceMax(Math.max(...tot, 1)), bw = (W - L - R) / n, y = v => T + (Ht - T - B) * (1 - v / mx);
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = mx * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#1be7ff22"/><text x="${L - 4}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`; }
+  d.day_labels.forEach((iso, i) => {
+    let base = 0;
+    names.forEach(k => { const v = d.fleet_daily[k][i]; if (!v) return;
+      g += `<rect x="${(L + i * bw + 1.5).toFixed(1)}" y="${y(base + v).toFixed(1)}" width="${Math.max(bw - 3, 1).toFixed(1)}" height="${(y(base) - y(base + v)).toFixed(1)}" fill="${COLORS[k] || "#9fb2c8"}"><title>${esc(dayLabel(iso))}: ${v} ${esc(k)}</title></rect>`; base += v; });
+    if (i % 5 === 0 || i === n - 1) g += `<text x="${(L + i * bw + bw / 2).toFixed(1)}" y="${Ht - 8}" text-anchor="middle">${esc(dayLabel(iso))}</text>`;
+  });
+  const leg = names.map(k => `<span><i style="background:${COLORS[k] || "#9fb2c8"}"></i>${esc(k)}</span>`).join("");
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Capacity alerts per day">${g}</svg><div class="legend">${leg}</div></div>`;
+}
+
+function hoursChart(d) {
+  const W = 420, Ht = 200, L = 28, R = 6, T = 10, B = 26, mx = niceMax(Math.max(...d.hours, 1)), bw = (W - L - R) / 24, y = v => T + (Ht - T - B) * (1 - v / mx);
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = mx * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#1be7ff22"/><text x="${L - 4}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`; }
+  const top = Math.max(...d.hours);
+  d.hours.forEach((v, h) => { g += `<rect x="${(L + h * bw + 1).toFixed(1)}" y="${y(v).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}" fill="${v && v === top ? "#ff2bd6" : "#1be7ff"}"><title>${String(h).padStart(2, "0")}:00 · ${v} alerts</title></rect>`;
+    if (h % 3 === 0) g += `<text x="${(L + h * bw + bw / 2).toFixed(1)}" y="${Ht - 8}" text-anchor="middle">${String(h).padStart(2, "0")}</text>`; });
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Alerts by hour of day">${g}</svg></div>`;
+}
+
+function spark(vals, color) {
+  const W = 260, Ht = 56, n = vals.length, mx = Math.max(...vals, 1), bw = W / n;
+  const bars = vals.map((v, i) => v ? `<rect x="${(i * bw + 0.5).toFixed(1)}" y="${(Ht - 4 - (Ht - 8) * v / mx).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${((Ht - 8) * v / mx).toFixed(1)}" fill="${color}"/>` : "").join("");
+  return `<svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none" role="img" aria-label="Alerts per day, last ${n} days"><line x1="0" x2="${W}" y1="${Ht - 3.5}" y2="${Ht - 3.5}" stroke="#1be7ff33"/>${bars}</svg>`;
+}
+
+function candidate(c) {
+  const tr = TREND[c.trend] || TREND.steady, col = COLORS[c.label] || "#9fb2c8";
+  const facts = [`<span><b>${c.alerts}</b> alert${c.alerts === 1 ? "" : "s"} on <b>${c.active_days}</b> day${c.active_days === 1 ? "" : "s"}</span>`,
+    c.episodes > 1 ? `<span><b>${c.episodes}</b> separate episodes</span>` : "",
+    c.longest_hours >= 1 ? `<span>longest lasted <b>${c.longest_hours}</b> h</span>` : "",
+    c.peak_pct ? `<span>peak <b>${Math.round(c.peak_pct)}%</b></span>` : "",
+    c.growth_per_day ? `<span>growing <b>${c.growth_per_day}</b> points a day</span>` : "",
+    c.days_to_full != null ? `<span>full in <b>${c.days_to_full < 1 ? "under a day" : "about " + Math.round(c.days_to_full) + " days"}</b></span>` : "",
+    c.busy_hours ? `<span>busy hours <b>${esc(c.busy_hours)}</b></span>` : ""].filter(Boolean).join("");
+  return `<div class="cand u${c.urgency}" data-u="${c.urgency}" data-env="${esc(c.env)}">
+    <div class="h"><span class="bdg u${c.urgency}">${URG[c.urgency]}</span><span class="env ${esc(c.env_short)}">${esc(c.env_short)}</span>
+      <span class="name">${esc(c.resource)}</span><span class="sub">${esc(c.label)}${c.account ? " · " + esc(c.account) : ""}</span>
+      <span class="bdg ${tr[1]}" style="margin-left:auto">${tr[0]}${c.open ? " · open now" : ""}</span></div>
+    <div class="main"><div><span class="bdg t">${esc(c.type_label)}</span><div class="rec">${esc(c.headline)}</div>
+      <ul>${c.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
+      <div class="facts">${facts}</div>
+      <div class="facts">${c.latest_link ? `<a href="${esc(c.latest_link)}" target="_blank" rel="noopener noreferrer">Latest alert email &#8599;</a>` : ""}<span>${esc((c.latest_subject || "").slice(0, 90))}</span></div></div>
+      <div><div class="sub">Alerts per day, last ${c.daily.length} days</div>${spark(c.daily, col)}</div></div></div>`;
+}
+
+function typesBlock(d) {
+  const mx = Math.max(...d.types.map(t => t.count), 1);
+  return d.types.map(t => `<div class="tb"><span>${esc(t.label)}</span><span class="trk"><i style="width:${t.count / mx * 100}%"></i></span><b>${t.count}</b></div>`).join("") || `<div class="mut">Nothing needs scaling.</div>`;
+}
+
+function renderAll(d) {
+  const t = d.totals, k = (label, v, sub, c) => `<div style="--c:${c}"><i>${label}</i><b>${v}</b><span>${sub}</span></div>`;
+  if (!t.alerts) return `<div class="tcard sect"><div class="tbody empty">No disk, CPU, memory or capacity alerts in the last ${d.days} days. Nothing points to scaling right now.</div></div>`;
+  return `<div class="kpis">${k("Capacity alerts", t.alerts, `last ${d.days} days`, "#1be7ff")}${k("Resources hitting limits", t.resources, "servers, pods or clusters", "#ffb020")}
+      ${k("Act now", t.act_now, "production, getting worse", t.act_now ? "#ff3b5c" : "#3ddc84")}${k("Plan it", t.plan, "recurring, not urgent", t.plan ? "#ffb020" : "#3ddc84")}
+      ${k("Getting worse", t.rising, "more alerts lately", t.rising ? "#ff2bd6" : "#3ddc84")}${k("In production", t.prod, "resources", "#7c8cff")}</div>
+    <div class="plain"><b>In short</b><ul>${d.summary.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>
+    <div class="two"><div class="tcard sect"><div class="thead"><h3>Capacity alerts per day</h3></div><div class="tbody">${dailyChart(d)}</div></div>
+      <div class="tcard sect"><div class="thead"><h3>What time of day (your time)</h3></div><div class="tbody">${hoursChart(d)}<div class="meta" style="margin-top:6px">A tall cluster of bars suggests scaling on a schedule instead of all day.</div></div></div></div>
+    <div class="tcard sect"><div class="thead"><h3>What kind of scaling is needed</h3></div><div class="tbody">${typesBlock(d)}</div></div>
+    <div class="tcard sect"><div class="thead"><h3>What to do, resource by resource</h3>
+      <div class="filt"><button data-f="all" class="on">All</button><button data-f="3">Act now</button><button data-f="prod">Production</button></div></div>
+      <div class="tbody" id="cands">${d.candidates.map(candidate).join("")}</div></div>
+    <div class="note">How this works: it reads the alert emails of the last ${d.days} days (${d.emails} emails read${d.truncated ? ", the limit was reached so the oldest may be missing" : ""}) and keeps the ones about limits: disk, CPU, memory, database space and connections, pods killed for memory, and node pressure. It counts alerts per day, checks whether they are rising, and projects when a disk runs out from the percentage in the emails. It does not see real usage, so treat it as where limits are being hit. Check the actual graphs in CloudWatch before you resize.</div>`;
+}
+// ---- DOM ----
+let LAST = null, busy = false;
+async function load(refresh) {
+  if (busy) return; busy = true;
+  $("#sync").className = "sync"; $("#sync").textContent = refresh ? "Reading the alert emails again..." : "";
+  try {
+    const r = await fetch(`/api/scaling?tz=${-new Date().getTimezoneOffset()}${refresh ? "&refresh=1" : ""}`, { headers: H });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText);
+    LAST = d;
+    if (d.state === "not paired") { $("#out").innerHTML = `<div class="tcard sect"><div class="tbody empty">Outlook is not connected. Click <b>Connect Outlook</b> on the dashboard, then come back here.</div></div>`; $("#meta").textContent = ""; }
+    else if (d.state === "error") { $("#out").innerHTML = `<div class="tcard sect"><div class="tbody bad">${esc(d.error)}</div></div>`; }
+    else { $("#out").innerHTML = renderAll(d); $("#meta").textContent = `last ${d.days} days · ${d.emails} emails · read at ${new Date(d.read_at * 1000).toLocaleTimeString()}`; }
+  } catch (e) { $("#sync").className = "sync bad"; $("#sync").textContent = "Could not load: " + e.message; }
+  busy = false;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  document.querySelectorAll("[data-f]").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("#cands .cand").forEach(c => { c.style.display = b.dataset.f === "all" || (b.dataset.f === "3" && c.dataset.u === "3") || (b.dataset.f === "prod" && c.dataset.env === "Production") ? "" : "none"; });
+});
+$("#refresh").onclick = () => load(true);
+load(false);
+setInterval(() => { if (!document.hidden) load(false); }, 600000);
+</script>
+</body>
+</html>

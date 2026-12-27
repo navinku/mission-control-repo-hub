@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mission Control · Costs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 0 auto; padding: 16px 24px 60px; max-width: 1240px; }
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 14px; }
+  .top h1 { margin: 0; font-size: 20px; } .top .sp { margin-left: auto; display: flex; gap: 8px; }
+  .meta { color: var(--mut); font-size: 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+  .kpis div { border-left: 3px solid var(--c, var(--cy)); background: #0b1626; padding: 8px 12px; }
+  .kpis i { display: block; font-style: normal; font-size: 12px; color: #9fb2c8; }
+  .kpis b { display: block; font-size: 24px; line-height: 1.2; } .kpis span { font-size: 12px; color: #9fb2c8; }
+  .plain { border-left: 4px solid var(--cy); background: #0b1626; padding: 10px 14px; margin: 0 0 14px; font-size: 14px; }
+  .plain li { margin: 3px 0; }
+  .sect { margin: 14px 0; } .sect .tbody { padding: 12px 14px; }
+  .sect h3 { margin: 0; font-size: 14px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart text { font-family: var(--mono, ui-monospace, Menlo, monospace); fill: #bcd3e6; font-size: 11px; }
+  .hb { display: grid; grid-template-columns: minmax(120px, 28%) 1fr 150px; gap: 4px 12px; align-items: center; font-size: 13px; padding: 3px 0; }
+  .hb .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hb .trk { height: 14px; background: #12233a; position: relative; } .hb .trk i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #1be7ff55, var(--cy)); box-shadow: 0 0 8px #1be7ff55; }
+  .hb .val { text-align: right; font-family: var(--mono, ui-monospace, monospace); white-space: nowrap; } .hb .val small { color: #8fa6bd; }
+  .chip { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 3px; margin-left: 6px; border: 1px solid; }
+  .chip.up { color: var(--red); border-color: #ff3b5c88; background: #ff3b5c18; } .chip.down { color: var(--lime); border-color: #7dff6a88; background: #7dff6a14; }
+  .mx { width: 100%; border-collapse: collapse; font-size: 13px; } .mx td, .mx th { padding: 4px 8px; border-bottom: 1px solid #1be7ff22; text-align: right; }
+  .mx td:first-child, .mx th:first-child { text-align: left; } .mx svg { width: 150px; height: 26px; vertical-align: middle; }
+  details summary { cursor: pointer; color: #8fa6bd; font-size: 12px; margin-top: 8px; }
+  .raw { overflow: auto; max-height: 340px; } .raw table { border-collapse: collapse; font-size: 12px; } .raw td, .raw th { border: 1px solid #1be7ff22; padding: 2px 8px; text-align: left; }
+  .drop { border: 2px dashed var(--bd2); padding: 22px; text-align: center; border-radius: 6px; }
+  .drop.on { background: #1be7ff12; border-color: var(--cy); }
+  textarea { width: 100%; min-height: 110px; box-sizing: border-box; font: 12px var(--mono, ui-monospace, monospace); background: #050c18; color: inherit; border: 1px solid var(--bd2); padding: 8px; }
+  @media (max-width: 760px) { .hb { grid-template-columns: 90px 1fr 110px; } }
+  .mvgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+  .mvcol h4 { margin: 0 0 6px; font-size: 14px; } .mvcol.up h4 { color: var(--red); } .mvcol.down h4 { color: var(--lime); }
+  .mv { display: grid; grid-template-columns: minmax(90px, 26%) 100px 1fr 130px; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #1be7ff14; font-size: 13px; }
+  .mvl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .mvs svg { width: 100px; height: 24px; display: block; }
+  .mvb { height: 10px; background: #12233a; } .mvb i { display: block; height: 100%; } .mv.up .mvb i { background: var(--red); box-shadow: 0 0 8px #ff3b5c66; } .mv.down .mvb i { background: var(--lime); box-shadow: 0 0 8px #7dff6a55; }
+  .mvv { text-align: right; line-height: 1.2; } .mvv b { display: block; font-family: var(--mono, ui-monospace, monospace); } .mv.up .mvv b { color: var(--red); } .mv.down .mvv b { color: var(--lime); } .mvv small { color: #8fa6bd; font-size: 11px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; margin-top: 6px; } .legend .lg i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; }
+  .sync { font-size: 12px; color: #9fb2c8; } .sync.bad { color: var(--red); } .sync.ok { color: var(--lime); }
+  @media (max-width: 900px) { .mv { grid-template-columns: 90px 70px 1fr 110px; } }
+  table.acct { width: 100%; border-collapse: collapse; font-size: 13px; } .acct th, .acct td { padding: 6px 8px; border-bottom: 1px solid #1be7ff1c; text-align: right; vertical-align: middle; }
+  .acct th { color: #9fb2c8; font-weight: 600; font-size: 12px; } .acct .al { text-align: left; font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct svg { width: 110px; height: 26px; display: block; margin-left: auto; } .acct td small { display: block; color: #8fa6bd; font-size: 11px; }
+  .acct .chg { font-family: var(--mono, ui-monospace, monospace); white-space: nowrap; } .acct .chg.up { color: var(--red); } .acct .chg.down { color: var(--lime); }
+  .dbar { height: 4px; background: #12233a; margin-top: 3px; } .dbar i { display: block; height: 100%; margin-left: auto; background: currentColor; }
+  .bdg { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; white-space: nowrap; }
+  .bdg.up { color: var(--red); border-color: #ff3b5c88; background: #ff3b5c18; } .bdg.down { color: var(--lime); border-color: #7dff6a88; background: #7dff6a14; }
+  .bdg.flat { color: #9fb2c8; border-color: #9fb2c855; } .bdg.unk { color: var(--amb); border-color: #ffb02088; }
+  .afilt button { margin-left: 4px; } .afilt button.on { border-color: var(--cy) !important; background: #1be7ff22 !important; color: #fff !important; }
+</style>
+</head>
+<body>
+<div class="fx-sweep" aria-hidden="true"></div>
+<div class="top"><h1 id="ttl">Mission Control · Costs</h1><span class="meta" id="meta"></span>
+  <span class="sp"><a class="hset" href="/">&larr; Dashboard</a><button id="check" title="Look for a newer report email in Outlook now">Check Outlook now</button><button id="loadnew">Load a file instead</button><button id="clear">Remove all reports</button></span></div>
+<div class="sync" id="sync"></div>
+
+<div class="tcard sect" id="importer">
+  <div class="thead"><b>No report loaded yet</b></div>
+  <div class="tbody">
+    <div class="mut" style="font-size:13px;margin-bottom:8px">Once Outlook is connected and the helper is restarted, this page reads the newest report email by itself. Until then, or for an email Outlook cannot give us: save the email from Outlook (File &gt; Save As, or drag it to a Finder folder; it is saved as <code>.eml</code>) and drop it here. You can also drop an <code>.html</code> or <code>.txt</code> file, or paste the email text below.
+      It is read on this Mac only and kept in the container's data volume. Nothing is sent anywhere.</div>
+    <div class="drop" id="drop">Drop the email file here, or <button id="pick" type="button">choose a file</button><input id="file" type="file" accept=".eml,.html,.htm,.txt,.csv,message/rfc822" hidden></div>
+    <div style="margin:10px 0 6px" class="mut">or paste the text of the email:</div>
+    <textarea id="paste" placeholder="Paste the email body here"></textarea>
+    <div style="margin-top:8px"><button id="go" type="button">Draw the dashboard</button> <span class="mut" id="imsg"></span></div>
+  </div>
+</div>
+
+<div id="out"></div>
+
+<script src="/costlogic.js"></script>
+<script>
+const TOKEN = "__TOKEN__";
+const H = { "X-Token": TOKEN, "Content-Type": "application/json" };
+const $ = s => document.querySelector(s);
+const esc = Cost.esc;
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: H, body: JSON.stringify(body) } : { headers: H });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+}
+let LAST = null;
+function show(d) {
+  LAST = d; Cost.setNames(d.names); const r = d.report, has = !!(r && r.title), sy = d.sync || {};
+  $("#importer").style.display = has ? "none" : ""; $("#clear").style.display = has ? "" : "none";
+  $("#ttl").textContent = has ? r.title : "Mission Control · Costs";
+  $("#meta").textContent = has ? [r.from, r.received ? "email of " + new Date(r.received * 1000).toLocaleString() : r.date, `${d.history.length} report${d.history.length === 1 ? "" : "s"} kept`].filter(Boolean).join(" · ") : "";
+  const cls = sy.busy ? "" : sy.state === "ok" ? "ok" : sy.state === "error" ? "bad" : "";
+  $("#sync").className = "sync " + cls;
+  $("#sync").textContent = sy.busy ? "Reading the email from Outlook..." : sy.state === "ok" ? `Loaded from Outlook${sy.at ? " at " + new Date(sy.at * 1000).toLocaleTimeString() : ""}. It checks again every 10 minutes.`
+    : sy.state === "not paired" ? "Outlook is not connected. Click Connect Outlook on the dashboard and this page loads the email by itself." : sy.state === "none" ? sy.detail
+    : sy.state === "error" ? "Outlook: " + sy.detail : "";
+  $("#out").innerHTML = has ? Cost.renderReport(r, d.history, d.previous) : "";
+}
+async function load(refresh) {
+  try { show(await api("/api/costreport" + (refresh ? "?refresh=1" : ""))); } catch (e) { $("#out").innerHTML = `<div class="tcard sect"><div class="tbody bad">${esc(e.message)}</div></div>`; }
+}
+async function send(content, name) {
+  $("#imsg").textContent = "Reading...";
+  try { show(await api("/api/costreport", { content, name })); $("#importer").style.display = "none"; } catch (e) { $("#imsg").textContent = "Could not read it: " + e.message; }
+}
+$("#go").onclick = () => { const v = $("#paste").value.trim(); v ? send(v, "pasted") : ($("#imsg").textContent = "Paste the email text first."); };
+$("#pick").onclick = () => $("#file").click();
+$("#file").onchange = e => e.target.files[0] && readFile(e.target.files[0]);
+function readFile(f) { if (f.size > 1800000) { $("#imsg").textContent = "That file is over 1.8 MB."; return; } const fr = new FileReader(); fr.onload = () => send(fr.result, f.name); fr.readAsText(f); }
+const dz = $("#drop");
+["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("on"); }));
+["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("on"); }));
+dz.addEventListener("drop", e => e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]));
+document.addEventListener("click", e => {          // filter the account table: all / up / down / steady
+  const b = e.target.closest("[data-acf]"); if (!b) return;
+  document.querySelectorAll("[data-acf]").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("table.acct tr[data-dir]").forEach(tr => { tr.style.display = b.dataset.acf === "all" || tr.dataset.dir === b.dataset.acf ? "" : "none"; });
+});
+$("#loadnew").onclick = () => { $("#importer").style.display = ""; $("#importer").scrollIntoView({ behavior: "smooth" }); };
+$("#check").onclick = () => { $("#sync").textContent = "Asking Outlook..."; load(true); setTimeout(poll, 4000); };
+$("#clear").onclick = async () => { if (confirm("Remove every stored report, including the history?")) show(await api("/api/costreport", { clear: true })); };
+// the helper reads the email in the background: poll briefly until it is done
+let tries = 0;
+function poll() { if (LAST?.sync?.busy && tries++ < 40) { setTimeout(async () => { await load(false); poll(); }, 3000); } }
+load(true).then(() => { tries = 0; poll(); });
+setInterval(() => { if (!document.hidden) load(false); }, 600000);
+</script>
+</body>
+</html>
